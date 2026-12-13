@@ -13,9 +13,9 @@ export const dynamic = "force-dynamic";
 
 /** 直近のやり取りだけ送る（トークン削減・応答高速化） */
 const MAX_MESSAGES = 10;
-const UNCONFIGURED_REPLY = "現在チャット機能の準備中です";
+const UNCONFIGURED_REPLY = "いまチャット機能の準備中だにゃ";
 const ERROR_REPLY =
-  "うまく回答できませんでした。時間をおいてもう一度お試しください";
+  "うまく答えられなかったにゃ 時間をおいてもう一度試してみてにゃ";
 
 function sanitizeMessages(messages: unknown): ChatApiMessage[] {
   if (!Array.isArray(messages)) return [];

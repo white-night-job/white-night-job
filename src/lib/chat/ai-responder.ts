@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { applyCatSpeechStyle } from "./cat-speech";
 import { CHAT_SYSTEM_PROMPT } from "./system-prompt";
 
 export type ChatCompletionMessage = {
@@ -46,7 +47,7 @@ export async function generateChatReply(
     throw new Error("Empty response from OpenAI");
   }
 
-  return reply;
+  return applyCatSpeechStyle(reply);
 }
 
 /** OpenAI のストリームをテキストチャンクの ReadableStream に変換する */

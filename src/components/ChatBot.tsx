@@ -9,6 +9,7 @@ import { useUserSession } from "@/components/UserSessionProvider";
 import { MEMBER_PATHS } from "@/lib/member-access";
 import { CHAT_AREA_OPTIONS } from "@/lib/chat/area-options";
 import { formatDistrictLabel } from "@/data/districts";
+import { applyCatSpeechStyle } from "@/lib/chat/cat-speech";
 import { ChatMessageContent } from "@/lib/chat/format-message";
 import { FAQ_QUICK_REPLIES } from "@/lib/chat/system-prompt";
 import type { ChatRecommendation } from "@/lib/chat/types";
@@ -17,6 +18,7 @@ const STORAGE_KEY = "white-night-chat-state";
 const MAX_STORED_MESSAGES = 50;
 /** APIへ送る会話履歴の上限（直近のみ） */
 const MAX_API_HISTORY = 10;
+const NIGHT_KUN_IMAGE = "/images/brand/night-kun.jpg";
 
 type ChatStep = "area" | "chat";
 
@@ -37,7 +39,19 @@ function createId() {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-const CHAT_START_MESSAGE = "夜職についてお気軽にご質問ください。";
+const CHAT_START_MESSAGE = "夜職についてお気軽にご質問くださいにゃ";
+const CHAT_START_MESSAGE_LEGACY = "夜職についてお気軽にご質問ください。";
+
+function isChatStartMessage(content: string): boolean {
+  return content === CHAT_START_MESSAGE || content === CHAT_START_MESSAGE_LEGACY;
+}
+
+function isAreaSelectPrompt(content: string): boolean {
+  return (
+    content === "先に希望エリアを選んでにゃ" ||
+    content === "先に希望エリアを選択してください"
+  );
+}
 
 function createAreaStartMessage(): ChatMessage {
   return {
@@ -45,6 +59,32 @@ function createAreaStartMessage(): ChatMessage {
     role: "bot",
     content: CHAT_START_MESSAGE,
   };
+}
+
+function NightKunAvatar() {
+  return (
+    <Image
+      src={NIGHT_KUN_IMAGE}
+      alt=""
+      width={32}
+      height={32}
+      className="mt-0.5 h-8 w-8 shrink-0 rounded-full border border-gold/30 bg-white object-cover"
+      sizes="32px"
+      aria-hidden
+    />
+  );
+}
+
+/** 入力中表示は常にこの1箇所だけ */
+function TypingIndicator() {
+  return (
+    <div className="flex items-start gap-2" aria-live="polite">
+      <NightKunAvatar />
+      <div className="rounded-2xl border border-gold/20 bg-white px-3 py-2 text-sm text-muted">
+        入力中...
+      </div>
+    </div>
+  );
 }
 
 function hasAiConversationReply(messages: ChatMessage[]): boolean {
@@ -58,8 +98,8 @@ function hasAiConversationReply(messages: ChatMessage[]): boolean {
 
     if (message.role !== "bot" || userMessageCount === 0) continue;
     if (message.recommendations && message.recommendations.length > 0) continue;
-    if (message.content === CHAT_START_MESSAGE) continue;
-    if (message.content === "先に希望エリアを選択してください") continue;
+    if (isChatStartMessage(message.content)) continue;
+    if (isAreaSelectPrompt(message.content)) continue;
     if (message.content.startsWith("エリアを「")) continue;
 
     return true;
@@ -76,8 +116,8 @@ function shouldShowRecommendLink(
   if (message.role !== "bot") return false;
   if (!message.content.trim()) return false;
   if (message.recommendations && message.recommendations.length > 0) return false;
-  if (message.content === CHAT_START_MESSAGE) return false;
-  if (message.content === "先に希望エリアを選択してください") return false;
+  if (isChatStartMessage(message.content)) return false;
+  if (isAreaSelectPrompt(message.content)) return false;
   if (message.content.startsWith("エリアを「")) return false;
 
   const hasPriorUser = messages
@@ -127,8 +167,8 @@ function saveState(state: StoredChatState) {
 
 function isNoiseForApi(message: ChatMessage): boolean {
   if (!message.content.trim()) return true;
-  if (message.content === CHAT_START_MESSAGE) return true;
-  if (message.content === "先に希望エリアを選択してください") return true;
+  if (isChatStartMessage(message.content)) return true;
+  if (isAreaSelectPrompt(message.content)) return true;
   if (message.content.startsWith("エリアを「")) return true;
   if (
     message.recommendations &&
@@ -212,6 +252,8 @@ export function ChatBot() {
   const [draftAreas, setDraftAreas] = useState<string[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  /** 入力中インジケータはこれ1つだけ（返信開始で false） */
+  const [awaitingBotReply, setAwaitingBotReply] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [hydrated, setHydrated] = useState(false);
   const [scrollAnchor, setScrollAnchor] = useState<{
@@ -428,7 +470,9 @@ export function ChatBot() {
         {
           id: createId(),
           role: "bot",
-          content: `エリアを「${areas.map(formatDistrictLabel).join("、")}」に変更しました。`,
+          content: applyCatSpeechStyle(
+            `エリアを「${areas.map(formatDistrictLabel).join("、")}」に変更したにゃ`,
+          ),
         },
       ];
     });
@@ -454,6 +498,7 @@ export function ChatBot() {
       if (!trimmed || loading || step !== "chat") return;
 
       setLoading(true);
+      setAwaitingBotReply(true);
 
       const userMessage: ChatMessage = {
         id: createId(),
@@ -464,20 +509,27 @@ export function ChatBot() {
       const historyForApi = toApiMessages([...messages, userMessage]);
       const botMessageId = createId();
 
-      setMessages((current) => [
-        ...current,
-        userMessage,
-        { id: botMessageId, role: "bot", content: "" },
-      ]);
+      setMessages((current) => [...current, userMessage]);
       setInput("");
       setScrollAnchor({ kind: "user-question", messageId: userMessage.id });
 
       const setBotContent = (content: string) => {
-        setMessages((current) =>
-          current.map((message) =>
-            message.id === botMessageId ? { ...message, content } : message,
-          ),
-        );
+        const styled = applyCatSpeechStyle(content);
+        setAwaitingBotReply(false);
+        setMessages((current) => {
+          const exists = current.some((message) => message.id === botMessageId);
+          if (!exists) {
+            return [
+              ...current,
+              { id: botMessageId, role: "bot", content: styled },
+            ];
+          }
+          return current.map((message) =>
+            message.id === botMessageId
+              ? { ...message, content: styled }
+              : message,
+          );
+        });
       };
 
       try {
@@ -492,9 +544,7 @@ export function ChatBot() {
         });
 
         if (response.status === 401) {
-          setMessages((current) =>
-            current.filter((message) => message.id !== botMessageId),
-          );
+          setAwaitingBotReply(false);
           setOpen(false);
           setMemberGateOpen(true);
           return;
@@ -509,15 +559,15 @@ export function ChatBot() {
           };
 
           if (!response.ok) {
-            throw new Error(data.message ?? "送信に失敗しました。");
+            throw new Error(data.message ?? "送信に失敗したにゃ");
           }
 
           setBotContent(
-            data.reply ?? "申し訳ありません。もう一度お試しください。",
+            data.reply ?? "ごめんにゃ もう一度送ってみてにゃ",
           );
         } else {
           if (!response.ok || !response.body) {
-            throw new Error("送信に失敗しました。");
+            throw new Error("送信に失敗したにゃ");
           }
 
           const reader = response.body.getReader();
@@ -528,29 +578,34 @@ export function ChatBot() {
             const { done, value } = await reader.read();
             if (done) break;
             accumulated += decoder.decode(value, { stream: true });
-            setBotContent(accumulated);
+            if (accumulated.trim()) {
+              setBotContent(accumulated);
+            }
           }
 
           accumulated += decoder.decode();
-          const trimmed = accumulated.trim();
-          if (!trimmed) {
+          const finalText = accumulated.trim();
+          if (!finalText) {
             setBotContent(
-              "うまく回答できませんでした。時間をおいてもう一度お試しください",
+              "うまく答えられなかったにゃ 時間をおいてもう一度試してみてにゃ",
             );
-          } else if (trimmed !== accumulated) {
-            setBotContent(trimmed);
+          } else {
+            setBotContent(finalText);
           }
         }
 
         setScrollAnchor({ kind: "user-question", messageId: userMessage.id });
       } catch (error) {
         setBotContent(
-          error instanceof Error
-            ? error.message
-            : "うまく回答できませんでした。時間をおいてもう一度お試しください",
+          applyCatSpeechStyle(
+            error instanceof Error
+              ? error.message
+              : "うまく答えられなかったにゃ 時間をおいてもう一度試してみてにゃ",
+          ),
         );
         setScrollAnchor({ kind: "user-question", messageId: userMessage.id });
       } finally {
+        setAwaitingBotReply(false);
         setLoading(false);
       }
     },
@@ -566,7 +621,7 @@ export function ChatBot() {
         {
           id: createId(),
           role: "bot",
-          content: "先に希望エリアを選択してください",
+          content: "先に希望エリアを選んでにゃ",
         },
       ]);
       goToAreaSelection();
@@ -574,6 +629,7 @@ export function ChatBot() {
     }
 
     setLoading(true);
+    setAwaitingBotReply(true);
 
     try {
       const response = await fetch("/api/chat/recommendations", {
@@ -591,27 +647,31 @@ export function ChatBot() {
       };
 
       if (response.status === 401) {
+        setAwaitingBotReply(false);
         setOpen(false);
         setMemberGateOpen(true);
         return;
       }
 
       if (!response.ok) {
-        throw new Error(data.message ?? "おすすめ店舗の取得に失敗しました。");
+        throw new Error(data.message ?? "おすすめ店舗の取得に失敗したにゃ");
       }
 
       const recommendations = data.recommendations ?? [];
       const botMessageId = createId();
+      const content = applyCatSpeechStyle(
+        recommendations.length > 0
+          ? `ご希望のエリアで${recommendations.length}件見つかったにゃ`
+          : "条件に合う店舗が見つからなかったにゃ エリアや希望を変えてみてにゃ",
+      );
 
+      setAwaitingBotReply(false);
       setMessages((current) => [
         ...current,
         {
           id: botMessageId,
           role: "bot",
-          content:
-            recommendations.length > 0
-              ? `ご希望のエリアで${recommendations.length}件見つかりました。`
-              : "条件に合う店舗が見つかりませんでした。エリアやご希望を変えてお試しください。",
+          content,
           recommendations,
         },
       ]);
@@ -622,19 +682,22 @@ export function ChatBot() {
       }
     } catch (error) {
       const botMessageId = createId();
+      setAwaitingBotReply(false);
       setMessages((current) => [
         ...current,
         {
           id: botMessageId,
           role: "bot",
-          content:
+          content: applyCatSpeechStyle(
             error instanceof Error
               ? error.message
-              : "おすすめ店舗の取得に失敗しました。時間をおいてもう一度お試しください。",
+              : "おすすめ店舗の取得に失敗したにゃ 時間をおいてもう一度試してみてにゃ",
+          ),
         },
       ]);
       setScrollAnchor({ kind: "user-question", messageId: botMessageId });
     } finally {
+      setAwaitingBotReply(false);
       setLoading(false);
     }
   }, [goToAreaSelection, loading, messages, selectedAreas]);
@@ -765,21 +828,24 @@ export function ChatBot() {
                             messageRefs.current.delete(message.id);
                           }
                         }}
-                        className={`scroll-mt-2 flex ${message.role === "user" ? "justify-end" : "justify-start"}`}
+                        className={`scroll-mt-2 flex ${
+                          message.role === "user"
+                            ? "justify-end"
+                            : "items-start justify-start gap-2"
+                        }`}
                       >
+                        {message.role === "bot" ? <NightKunAvatar /> : null}
                         <div
-                          className={`max-w-full rounded-2xl px-3 py-2 text-sm leading-relaxed sm:max-w-[92%] ${
+                          className={`min-w-0 rounded-2xl px-3 py-2 text-sm leading-relaxed ${
                             message.role === "user"
-                              ? "whitespace-pre-wrap break-words bg-gold text-white [overflow-wrap:anywhere]"
-                              : "break-words border border-gold/20 bg-white text-charcoal [overflow-wrap:anywhere]"
+                              ? "max-w-[85%] whitespace-pre-wrap break-words bg-gold text-white [overflow-wrap:anywhere] sm:max-w-[80%]"
+                              : "max-w-[calc(100%-2.5rem)] break-words border border-gold/20 bg-white text-charcoal [overflow-wrap:anywhere] sm:max-w-[calc(92%-2.5rem)]"
                           }`}
                         >
                           {message.role === "bot" ? (
-                            message.content ? (
-                              <ChatMessageContent content={message.content} />
-                            ) : loading ? (
-                              <span className="text-muted">入力中…</span>
-                            ) : null
+                            <ChatMessageContent
+                              content={applyCatSpeechStyle(message.content)}
+                            />
                           ) : (
                             message.content
                           )}
@@ -828,13 +894,7 @@ export function ChatBot() {
                         </div>
                       </div>
                     ))}
-                    {loading && (
-                      <div className="flex justify-start">
-                        <div className="rounded-2xl border border-gold/20 bg-white px-3 py-2 text-sm text-muted">
-                          入力中...
-                        </div>
-                      </div>
-                    )}
+                    {awaitingBotReply ? <TypingIndicator /> : null}
                   </div>
 
                   {!loading && (
