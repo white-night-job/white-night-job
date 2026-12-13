@@ -21,7 +21,7 @@ const STORAGE_KEY = "white-night-chat-state";
 const MAX_STORED_MESSAGES = 50;
 /** APIへ送る会話履歴の上限（直近のみ） */
 const MAX_API_HISTORY = 10;
-const NIGHT_KUN_IMAGE = "/images/brand/night-kun.jpg";
+const NIGHT_KUN_IMAGE = "/images/brand/night-kun-chat.png";
 
 type ChatStep = "area" | "chat";
 
@@ -71,7 +71,7 @@ function NightKunAvatar() {
       alt=""
       width={32}
       height={32}
-      className="mt-0.5 h-8 w-8 shrink-0 rounded-full border border-gold/30 bg-white object-cover"
+      className="mt-0.5 h-8 w-8 shrink-0 rounded-full object-cover"
       sizes="32px"
       aria-hidden
     />

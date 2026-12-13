@@ -47,7 +47,7 @@ function JobDiagnosisIcon() {
 function NightKunIcon() {
   return (
     <Image
-      src="/images/brand/night-kun.jpg"
+      src="/images/brand/night-kun.png"
       alt=""
       width={96}
       height={96}
