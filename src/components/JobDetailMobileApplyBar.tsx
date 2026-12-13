@@ -1,5 +1,6 @@
 "use client";
 
+import { CompareButton } from "@/components/CompareButton";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { LineApplyButton, PhoneApplyButton } from "@/components/LineApplyButton";
 import type { Job } from "@/types/job";
@@ -19,13 +20,15 @@ export function JobDetailMobileApplyBar({
 }: JobDetailMobileApplyBarProps) {
   return (
     <div className="job-detail-mobile-apply-bar" role="region" aria-label="応募アクション">
-      <div className="job-detail-mobile-apply-inner">
-        <div className="job-detail-mobile-apply-fav">
+      <div
+        className={`job-detail-mobile-apply-inner${job.phone ? "" : " is-no-phone"}`}
+      >
+        <div className="job-detail-mobile-apply-compact">
           {preview ? (
             <button
               type="button"
               onClick={onPreviewNotice}
-              className="job-detail-mobile-apply-fav-btn"
+              className="job-detail-mobile-apply-compact-btn"
             >
               <span className="text-base leading-none" aria-hidden>
                 ♡
@@ -33,19 +36,43 @@ export function JobDetailMobileApplyBar({
               <span>お気に入り</span>
             </button>
           ) : favoritesReady ? (
-            <div className="job-detail-mobile-apply-fav-ready">
+            <div className="job-detail-mobile-apply-compact-ready">
               <FavoriteButton
                 jobId={job.id}
                 allowLineLoginRedirect
-                className="!h-9 !w-9 !text-base"
+                className="!h-8 !w-8 !shadow-none !text-sm"
               />
-              <span className="job-detail-mobile-apply-fav-label">お気に入り</span>
+              <span className="job-detail-mobile-apply-compact-label">お気に入り</span>
             </div>
           ) : (
-            <div className="job-detail-mobile-apply-fav-btn opacity-60" aria-hidden>
+            <div className="job-detail-mobile-apply-compact-btn opacity-60" aria-hidden>
               <span className="text-base leading-none">♡</span>
               <span>お気に入り</span>
             </div>
+          )}
+        </div>
+
+        <div className="job-detail-mobile-apply-compact">
+          {preview ? (
+            <button
+              type="button"
+              onClick={onPreviewNotice}
+              className="job-detail-mobile-apply-compact-btn"
+            >
+              <span
+                aria-hidden
+                className="flex h-3.5 w-3.5 items-center justify-center rounded-[3px] border border-gold/60 bg-white text-[9px] leading-none text-transparent"
+              >
+                ✓
+              </span>
+              <span>比較に追加</span>
+            </button>
+          ) : (
+            <CompareButton
+              jobId={job.id}
+              variant="detail"
+              className="job-detail-mobile-apply-compare-btn"
+            />
           )}
         </div>
 

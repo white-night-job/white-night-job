@@ -6751,49 +6751,67 @@ body.compare-bar-visible .job-detail-mobile-apply-bar {
 
 .job-detail-mobile-apply-inner {
   display: grid;
-  grid-template-columns: auto minmax(0, 1.2fr) minmax(0, 1fr);
+  grid-template-columns: 3.6rem 3.9rem minmax(0, 1.25fr) minmax(0, 1.05fr);
   align-items: stretch;
-  gap: 0.45rem;
+  gap: 0.4rem;
   max-width: 40rem;
   margin-inline: auto;
+  width: 100%;
 }
 
-.job-detail-mobile-apply-inner:has(> :nth-child(2):last-child) {
-  grid-template-columns: auto minmax(0, 1fr);
+.job-detail-mobile-apply-inner.is-no-phone {
+  grid-template-columns: 3.6rem 3.9rem minmax(0, 1fr);
 }
 
-.job-detail-mobile-apply-fav {
+.job-detail-mobile-apply-compact {
   display: flex;
-  align-items: center;
+  min-width: 0;
+  align-items: stretch;
   justify-content: center;
 }
 
-.job-detail-mobile-apply-fav-btn,
-.job-detail-mobile-apply-fav-ready {
+.job-detail-mobile-apply-compact-btn,
+.job-detail-mobile-apply-compact-ready {
   display: flex;
-  min-width: 4.25rem;
-  min-height: 3rem;
+  width: 100%;
+  min-height: 3.15rem;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.1rem;
+  gap: 0.12rem;
   border-radius: 0.85rem;
   border: 1px solid rgba(201, 169, 98, 0.45);
   background: #ffffff;
   color: #3f372f;
-  font-size: 0.62rem;
+  padding: 0.25rem 0.15rem;
+  font-size: 0.58rem;
   font-weight: 600;
-  line-height: 1.2;
+  line-height: 1.15;
+  white-space: nowrap;
 }
 
-.job-detail-mobile-apply-fav-ready {
-  padding: 0.2rem 0.35rem 0.3rem;
-}
-
-.job-detail-mobile-apply-fav-label {
-  font-size: 0.62rem;
+.job-detail-mobile-apply-compact-label {
+  font-size: 0.58rem;
   font-weight: 600;
   color: #3f372f;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.job-detail-mobile-apply-compare-btn {
+  display: flex !important;
+  width: 100%;
+  min-height: 3.15rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  border-radius: 0.85rem !important;
+  padding: 0.25rem 0.15rem !important;
+  font-size: 0.58rem !important;
+  line-height: 1.15 !important;
+  white-space: nowrap;
+  box-shadow: none !important;
 }
 
 .job-detail-mobile-apply-cta {
@@ -6804,10 +6822,24 @@ body.compare-bar-visible .job-detail-mobile-apply-bar {
 .job-detail-mobile-apply-line,
 .job-detail-mobile-apply-phone {
   width: 100%;
-  min-height: 3rem;
+  min-height: 3.15rem;
   border-radius: 0.9rem;
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   white-space: nowrap;
+}
+
+@media (max-width: 374px) {
+  .job-detail-mobile-apply-inner {
+    grid-template-columns: 3.25rem 3.45rem minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: 0.3rem;
+  }
+
+  .job-detail-mobile-apply-cta .apply-cta-btn,
+  .job-detail-mobile-apply-line,
+  .job-detail-mobile-apply-phone {
+    font-size: 0.75rem;
+    padding-inline: 0.35rem;
+  }
 }
 
 .job-detail-shell--mobile-apply {

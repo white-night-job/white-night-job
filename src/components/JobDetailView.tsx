@@ -302,33 +302,35 @@ export function JobDetailView({
     : [];
   const conditionRows = buildJobConditionRows(job);
   const displayStoreImages = getDisplayStoreImages(job);
-  const hasFeaturesSection =
+  const hasRequirementsSection =
     benefitGroups.length > 0 ||
     otherBenefits.length > 0 ||
-    Boolean(job.descriptionText?.trim());
+    Boolean(job.descriptionText?.trim()) ||
+    (Array.isArray(job.faqs) && job.faqs.length > 0);
   const hasReviewsSection = girlReviews.length > 0;
   const navItems = useMemo(() => {
+    /** 表示順: トップ → 店舗情報 → 給与形態 → 店内画像 → 口コミ → 募集要項 */
     const items: JobDetailNavItem[] = [
       { id: JOB_DETAIL_TOP_ID, label: "トップ" },
+      { id: JOB_DETAIL_STORE_INFO_ID, label: "店舗情報" },
     ];
     if (conditionRows.length > 0) {
-      items.push({ id: JOB_DETAIL_CONDITIONS_ID, label: "給与・勤務条件" });
+      items.push({ id: JOB_DETAIL_CONDITIONS_ID, label: "給与形態" });
     }
-    if (hasFeaturesSection) {
-      items.push({ id: JOB_DETAIL_FEATURES_ID, label: "お店の特徴" });
+    if (displayStoreImages.length > 0) {
+      items.push({ id: JOB_DETAIL_PHOTOS_ID, label: "店内画像" });
     }
     if (hasReviewsSection) {
       items.push({ id: GIRL_REVIEWS_SECTION_ID, label: "口コミ" });
     }
-    items.push({ id: JOB_DETAIL_STORE_INFO_ID, label: "店舗情報" });
-    if (displayStoreImages.length > 0) {
-      items.push({ id: JOB_DETAIL_PHOTOS_ID, label: "店内写真" });
+    if (hasRequirementsSection) {
+      items.push({ id: JOB_DETAIL_FEATURES_ID, label: "募集要項" });
     }
     return items;
   }, [
     conditionRows.length,
     displayStoreImages.length,
-    hasFeaturesSection,
+    hasRequirementsSection,
     hasReviewsSection,
   ]);
   const isSusukinoGirlsBar = isSusukinoGirlsBarJob(job);
@@ -765,7 +767,7 @@ export function JobDetailView({
                     </div>
                   </section>
                 )}
-                {hasFeaturesSection ? (
+                {hasRequirementsSection ? (
                   <div id={JOB_DETAIL_FEATURES_ID} className="job-detail-anchor space-y-4">
                     {benefitGroups.length > 0 && (
                       <section className="space-y-4">
@@ -821,9 +823,11 @@ export function JobDetailView({
                         </p>
                       </section>
                     )}
+                    <JobFaqSection job={job} />
                   </div>
-                ) : null}
-                <JobFaqSection job={job} />
+                ) : (
+                  <JobFaqSection job={job} />
+                )}
               </>
             ) : (
               <div className="space-y-3" aria-hidden>
