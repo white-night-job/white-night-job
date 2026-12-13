@@ -107,27 +107,27 @@ export function GirlReviewsJumpCard({
 
   return (
     <aside
-      className="mt-4 rounded-xl border border-gold/30 bg-gradient-to-br from-white via-ivory to-champagne/50 px-3.5 py-3 shadow-[0_4px_16px_rgba(201,169,98,0.12)]"
+      className="mt-4 rounded-xl border border-gold/30 bg-gradient-to-br from-white via-ivory to-champagne/50 px-3.5 py-3.5 shadow-[0_4px_16px_rgba(201,169,98,0.12)] sm:px-4 sm:py-4"
       aria-label="女の子の口コミの概要"
     >
       <p className="text-sm font-bold tracking-wide text-charcoal sm:text-base">
         女の子からの評価
       </p>
-      <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="inline-flex items-center gap-0.5" aria-hidden>
+      <div className="mt-2.5 flex flex-wrap items-end gap-x-3 gap-y-1">
+        <span className="inline-flex items-center gap-0.5 pb-1" aria-hidden>
           {Array.from({ length: 5 }, (_, index) => (
             <GoldStarIcon
               key={index}
               filled={index < roundedStars}
-              sizeClass="h-3.5 w-3.5"
+              sizeClass="h-4 w-4 sm:h-[1.15rem] sm:w-[1.15rem]"
             />
           ))}
         </span>
-        <span className="text-base font-bold tabular-nums text-charcoal sm:text-lg">
+        <span className="text-4xl font-black leading-none tabular-nums tracking-tight text-gold-dark sm:text-5xl">
           {avgLabel}
         </span>
-        <span className="text-xs text-muted sm:text-sm">/ 5.0</span>
-        <span className="text-xs font-semibold text-charcoal sm:text-sm">
+        <span className="pb-1 text-sm font-medium text-muted">/ 5.0</span>
+        <span className="pb-1 text-sm font-semibold text-charcoal">
           （{counts.total}件）
         </span>
       </div>
@@ -135,7 +135,7 @@ export function GirlReviewsJumpCard({
       <a
         href={`#${GIRL_REVIEWS_SECTION_ID}`}
         onClick={handleClick}
-        className="mt-2 inline-flex min-h-9 items-center text-sm font-semibold text-gold-dark underline-offset-2 hover:underline"
+        className="mt-3 inline-flex min-h-9 items-center text-sm font-semibold text-gold-dark underline-offset-2 hover:underline"
       >
         💬 女の子の口コミ・体験談を見る
       </a>
