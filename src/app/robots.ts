@@ -22,6 +22,8 @@ export default function robots(): MetadataRoute.Robots {
           "/liff",
           "/liff/",
           "/auth/",
+          "/preview/share",
+          "/preview/share/",
         ],
       },
     ],

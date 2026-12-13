@@ -22,10 +22,11 @@ export function SiteShell({ children }: { children: ReactNode }) {
   }, [pathname]);
 
   const isAdminRoute = pathname === "/admin" || pathname.startsWith("/admin/");
+  const isDraftPreviewShareRoute = pathname.startsWith("/preview/share");
   const isShopDashboardRoute =
     pathname === "/shop-dashboard" || pathname.startsWith("/shop-dashboard/");
 
-  if (isAdminRoute) {
+  if (isAdminRoute || isDraftPreviewShareRoute) {
     return <div className="flex min-h-screen flex-1 flex-col">{children}</div>;
   }
 

@@ -1869,6 +1869,8 @@ function AdminJobsPageInner() {
         listingStatus={editingListingStatus}
         submitting={loading}
         girlReviews={previewGirlReviews}
+        enableDraftShare={previewKind === "draft"}
+        shareJobId={editingId}
         onBack={handleBackFromPreview}
         onConfirm={
           previewKind === "publish"
