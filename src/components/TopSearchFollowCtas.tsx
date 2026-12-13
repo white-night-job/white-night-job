@@ -294,7 +294,7 @@ export function TopSearchFollowCtas() {
             variant="ai"
             wide
             ribbon="初めての方へ"
-            title={["不安なことを", "AIに相談"]}
+            title={["不安なことを", "ナイト君に相談"]}
             sub={["夜職が初めてでも、", "気になることを", "すぐ聞ける"]}
             badges={["24時間対応", "匿名OK"]}
             art={<AiChatIcon />}
