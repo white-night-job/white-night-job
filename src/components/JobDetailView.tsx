@@ -478,53 +478,19 @@ export function JobDetailView({
           />
           <div
             id={JOB_DETAIL_TOP_ID}
-            className="job-detail-anchor border-b border-gold/20 px-5 py-6 sm:px-8"
+            className="job-detail-anchor border-b border-gold/20 px-5 py-4 sm:px-8 sm:py-5"
           >
-            <p className="text-sm font-medium text-gold-dark">
-              {formatLocation(job)} ·{" "}
-              {getPublishedSeoLandingByDistrictJobType(
-                job.district,
-                job.jobType,
-              )
-                ? formatJobTypeSeoLabel(job.jobType)
-                : job.jobType}
-            </p>
-            <div className="mt-1 flex items-start justify-between gap-3">
-              <h1 className="font-serif text-xl font-semibold sm:text-2xl">
-                {isSusukinoGirlsBar
-                  ? `${job.shopName}のガールズバー求人`
-                  : `${job.shopName}の求人`}
-              </h1>
-              <div className="flex flex-col items-end gap-1">
-                <FavoriteSlot
-                  jobId={job.id}
-                  preview={preview}
-                  onPreviewNotice={() => showPreviewNotice()}
-                  ready={favoritesReady}
-                />
-                {preview ? (
-                  <button
-                    type="button"
-                    onClick={() => showPreviewNotice()}
-                    className="rounded-full border border-gold/30 px-3 py-1.5 text-xs font-medium text-gold-dark"
-                  >
-                    比較
-                  </button>
-                ) : (
-                  <CompareButton jobId={job.id} variant="detail" />
-                )}
-              </div>
-            </div>
+            <h1 className="sr-only">
+              {isSusukinoGirlsBar
+                ? `${job.shopName}のガールズバー求人`
+                : `${job.shopName}の求人`}
+            </h1>
             <SampleListingDetailNote />
-            <p className="mt-2 font-medium text-charcoal">{job.title}</p>
-            {job.salary?.trim() ? (
-              <p className="job-detail-salary-hero mt-2">{job.salary}</p>
-            ) : null}
-            {job.introductionText && (
-              <p className="mt-2 text-sm leading-relaxed text-muted sm:text-base">
+            {job.introductionText ? (
+              <p className="text-sm leading-relaxed text-muted sm:text-base">
                 {job.introductionText}
               </p>
-            )}
+            ) : null}
             <GirlReviewsJumpCard
               reviews={girlReviews}
               onNavigate={() => setShowExtras(true)}
