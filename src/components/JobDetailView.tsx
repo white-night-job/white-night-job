@@ -495,16 +495,23 @@ export function JobDetailView({
             </h1>
             <SampleListingDetailNote />
             {job.introductionText ? (
-              <div className="my-3 rounded-2xl border border-gold/30 bg-gradient-to-br from-[#fff8f0] via-[#faf3e8] to-[#f3e4d4] px-4 py-3.5 shadow-[0_6px_18px_rgba(201,169,98,0.12)] sm:my-4 sm:px-5 sm:py-4">
-                <p className="flex items-center gap-1.5 text-xs font-bold tracking-wide text-gold-dark sm:text-sm">
-                  <span aria-hidden className="text-sm leading-none text-gold-dark sm:text-base">
-                    ◆
-                  </span>
+              <div className="job-recommend-point">
+                <p className="job-recommend-point-title">
+                  <span aria-hidden>✦</span>
                   おすすめPoint
+                  <span aria-hidden>✦</span>
                 </p>
-                <p className="mt-2 text-[15px] font-semibold leading-relaxed text-charcoal sm:text-base">
-                  {job.introductionText}
-                </p>
+                <div className="job-recommend-point-rule" aria-hidden>
+                  <span className="job-recommend-point-rule-line" />
+                  <span className="job-recommend-point-rule-ornament">✧</span>
+                  <span className="job-recommend-point-rule-line" />
+                </div>
+                <p className="job-recommend-point-body">{job.introductionText}</p>
+                <div className="job-recommend-point-rule" aria-hidden>
+                  <span className="job-recommend-point-rule-line" />
+                  <span className="job-recommend-point-rule-ornament">♡</span>
+                  <span className="job-recommend-point-rule-line" />
+                </div>
               </div>
             ) : null}
             <GirlReviewsJumpCard
