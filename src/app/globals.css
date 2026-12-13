@@ -3679,6 +3679,20 @@
   height: 100%;
 }
 
+/* ナイト君：枠サイズは維持し、キャラが切れないよう contain */
+.tc-card--ai .tc-art {
+  padding: 0.15rem;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.tc-art-char {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+}
+
 .tc-body {
   display: flex;
   min-width: 0;

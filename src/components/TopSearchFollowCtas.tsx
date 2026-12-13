@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { MemberGateModal } from "@/components/MemberGateModal";
@@ -42,18 +43,18 @@ function JobDiagnosisIcon() {
   );
 }
 
-/** AI相談：吹き出し＋AIを示す光 */
-function AiChatIcon() {
+/** AI相談：ナイト君キャラクター */
+function NightKunIcon() {
   return (
-    <LineIcon>
-      <path d="M9 13h22a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4H19l-6 5v-5h-4a4 4 0 0 1 -4 -4V17a4 4 0 0 1 4 -4z" />
-      <path d="M12 20h16M12 25h10" />
-      <path
-        d="M39 4.5c.5 3 2.5 5 5.5 5.5c-3 .5 -5 2.5 -5.5 5.5c-.5 -3 -2.5 -5 -5.5 -5.5c3 -.5 5 -2.5 5.5 -5.5z"
-        fill="currentColor"
-        stroke="none"
-      />
-    </LineIcon>
+    <Image
+      src="/images/brand/night-kun.jpg"
+      alt=""
+      width={96}
+      height={96}
+      className="tc-art-char"
+      sizes="(max-width: 767px) 3.8rem, 4.2rem"
+      aria-hidden
+    />
   );
 }
 
@@ -297,7 +298,7 @@ export function TopSearchFollowCtas() {
             title={["不安なことを", "ナイト君に相談"]}
             sub={["夜職が初めてでも、", "気になることを", "すぐ聞ける"]}
             badges={["24時間対応", "匿名OK"]}
-            art={<AiChatIcon />}
+            art={<NightKunIcon />}
             onClick={handleAiChat}
           />
           <CareCard
