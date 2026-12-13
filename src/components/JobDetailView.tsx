@@ -496,21 +496,15 @@ export function JobDetailView({
             <SampleListingDetailNote />
             {job.introductionText ? (
               <div className="job-recommend-point">
-                <p className="job-recommend-point-title">
-                  <span aria-hidden>✦</span>
-                  おすすめPoint
-                  <span aria-hidden>✦</span>
-                </p>
-                <div className="job-recommend-point-rule" aria-hidden>
-                  <span className="job-recommend-point-rule-line" />
-                  <span className="job-recommend-point-rule-ornament">✧</span>
-                  <span className="job-recommend-point-rule-line" />
-                </div>
-                <p className="job-recommend-point-body">{job.introductionText}</p>
-                <div className="job-recommend-point-rule" aria-hidden>
-                  <span className="job-recommend-point-rule-line" />
-                  <span className="job-recommend-point-rule-ornament">♡</span>
-                  <span className="job-recommend-point-rule-line" />
+                <p className="job-recommend-point-title">おすすめPoint</p>
+                <div className="job-recommend-point-content">
+                  <div className="job-recommend-point-rule" aria-hidden>
+                    <span className="job-recommend-point-rule-line" />
+                  </div>
+                  <p className="job-recommend-point-body">{job.introductionText}</p>
+                  <div className="job-recommend-point-rule" aria-hidden>
+                    <span className="job-recommend-point-rule-line" />
+                  </div>
                 </div>
               </div>
             ) : null}
