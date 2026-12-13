@@ -24,6 +24,7 @@ import {
   buildJobConditionRows,
 } from "@/lib/job-conditions";
 import {
+  getDisplayJobFaqs,
   getDisplayStoreImages,
 } from "@/lib/job-db";
 import { hasInternalPreviousPage } from "@/lib/internal-navigation";
@@ -45,6 +46,7 @@ const JOB_DETAIL_CONDITIONS_ID = "jd-conditions";
 const JOB_DETAIL_FEATURES_ID = "jd-features";
 const JOB_DETAIL_STORE_INFO_ID = "jd-store-info";
 const JOB_DETAIL_PHOTOS_ID = "jd-photos";
+const JOB_DETAIL_FAQ_ID = "jd-faq";
 
 function isHourlyPayLabel(label: string): boolean {
   return label === "本入時給" || label === "体入時給" || label === "時給";
@@ -302,14 +304,15 @@ export function JobDetailView({
     : [];
   const conditionRows = buildJobConditionRows(job);
   const displayStoreImages = getDisplayStoreImages(job);
+  const displayFaqs = getDisplayJobFaqs(job);
+  const hasFaqSection = displayFaqs.length > 0;
   const hasRequirementsSection =
     benefitGroups.length > 0 ||
     otherBenefits.length > 0 ||
-    Boolean(job.descriptionText?.trim()) ||
-    (Array.isArray(job.faqs) && job.faqs.length > 0);
+    Boolean(job.descriptionText?.trim());
   const hasReviewsSection = girlReviews.length > 0;
   const navItems = useMemo(() => {
-    /** 表示順: トップ → 店舗情報 → 給与形態 → 店内画像 → 口コミ → 募集要項 */
+    /** 表示順: トップ → 店舗情報 → 給与形態 → 店内画像 → 口コミ → よくある質問 → 募集要項 */
     const items: JobDetailNavItem[] = [
       { id: JOB_DETAIL_TOP_ID, label: "トップ" },
       { id: JOB_DETAIL_STORE_INFO_ID, label: "店舗情報" },
@@ -323,6 +326,9 @@ export function JobDetailView({
     if (hasReviewsSection) {
       items.push({ id: GIRL_REVIEWS_SECTION_ID, label: "口コミ" });
     }
+    if (hasFaqSection) {
+      items.push({ id: JOB_DETAIL_FAQ_ID, label: "よくある質問" });
+    }
     if (hasRequirementsSection) {
       items.push({ id: JOB_DETAIL_FEATURES_ID, label: "募集要項" });
     }
@@ -330,6 +336,7 @@ export function JobDetailView({
   }, [
     conditionRows.length,
     displayStoreImages.length,
+    hasFaqSection,
     hasRequirementsSection,
     hasReviewsSection,
   ]);
@@ -470,6 +477,7 @@ export function JobDetailView({
             onBeforeNavigate={(id) => {
               if (
                 id === JOB_DETAIL_FEATURES_ID ||
+                id === JOB_DETAIL_FAQ_ID ||
                 id === GIRL_REVIEWS_SECTION_ID
               ) {
                 setShowExtras(true);
@@ -487,7 +495,7 @@ export function JobDetailView({
             </h1>
             <SampleListingDetailNote />
             {job.introductionText ? (
-              <p className="text-sm leading-relaxed text-muted sm:text-base">
+              <p className="text-sm font-semibold leading-relaxed text-charcoal sm:text-base">
                 {job.introductionText}
               </p>
             ) : null}
@@ -535,7 +543,7 @@ export function JobDetailView({
               >
                 <h2 className="mb-2.5 flex items-center gap-2 font-serif text-xl font-semibold text-charcoal sm:mb-3">
                   <span className="text-gold-dark">◆</span>
-                  給与・勤務条件
+                  給与形態
                 </h2>
                 <dl className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 sm:gap-2 lg:grid-cols-4">
                   {conditionRows.map((row) => {
@@ -604,7 +612,7 @@ export function JobDetailView({
             >
               <h2 className="mb-4 flex items-center gap-2 font-serif text-xl font-semibold text-charcoal">
                 <span className="text-gold-dark">◆</span>
-                お店の基本情報
+                店舗情報
               </h2>
               <div className="space-y-3">
                 <div className="rounded-2xl border border-gold/20 bg-white px-4 py-3">
@@ -733,6 +741,11 @@ export function JobDetailView({
                     </div>
                   </section>
                 )}
+                {hasFaqSection ? (
+                  <div id={JOB_DETAIL_FAQ_ID} className="job-detail-anchor">
+                    <JobFaqSection job={job} />
+                  </div>
+                ) : null}
                 {hasRequirementsSection ? (
                   <div id={JOB_DETAIL_FEATURES_ID} className="job-detail-anchor space-y-4">
                     {benefitGroups.length > 0 && (
@@ -789,11 +802,8 @@ export function JobDetailView({
                         </p>
                       </section>
                     )}
-                    <JobFaqSection job={job} />
                   </div>
-                ) : (
-                  <JobFaqSection job={job} />
-                )}
+                ) : null}
               </>
             ) : (
               <div className="space-y-3" aria-hidden>

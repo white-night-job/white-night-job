@@ -110,7 +110,10 @@ export function GirlReviewsJumpCard({
       className="mt-4 rounded-xl border border-gold/30 bg-gradient-to-br from-white via-ivory to-champagne/50 px-3.5 py-3 shadow-[0_4px_16px_rgba(201,169,98,0.12)]"
       aria-label="女の子の口コミの概要"
     >
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <p className="text-sm font-bold tracking-wide text-charcoal sm:text-base">
+        女の子からの評価
+      </p>
+      <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
         <span className="inline-flex items-center gap-0.5" aria-hidden>
           {Array.from({ length: 5 }, (_, index) => (
             <GoldStarIcon
@@ -120,15 +123,12 @@ export function GirlReviewsJumpCard({
             />
           ))}
         </span>
-        <span className="text-sm font-semibold tabular-nums text-charcoal">
+        <span className="text-base font-bold tabular-nums text-charcoal sm:text-lg">
           {avgLabel}
         </span>
-        <span className="text-xs text-muted">平均評価</span>
-        <span className="text-xs text-gold/50" aria-hidden>
-          /
-        </span>
-        <span className="text-xs font-medium text-charcoal">
-          {counts.total}件
+        <span className="text-xs text-muted sm:text-sm">/ 5.0</span>
+        <span className="text-xs font-semibold text-charcoal sm:text-sm">
+          （{counts.total}件）
         </span>
       </div>
 
