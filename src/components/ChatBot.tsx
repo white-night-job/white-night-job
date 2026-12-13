@@ -11,7 +11,10 @@ import { CHAT_AREA_OPTIONS } from "@/lib/chat/area-options";
 import { formatDistrictLabel } from "@/data/districts";
 import { applyCatSpeechStyle } from "@/lib/chat/cat-speech";
 import { ChatMessageContent } from "@/lib/chat/format-message";
-import { FAQ_QUICK_REPLIES } from "@/lib/chat/system-prompt";
+import {
+  INITIAL_QUICK_REPLIES,
+  suggestFollowUpQuestions,
+} from "@/lib/chat/suggest-followups";
 import type { ChatRecommendation } from "@/lib/chat/types";
 
 const STORAGE_KEY = "white-night-chat-state";
@@ -85,27 +88,6 @@ function TypingIndicator() {
       </div>
     </div>
   );
-}
-
-function hasAiConversationReply(messages: ChatMessage[]): boolean {
-  let userMessageCount = 0;
-
-  for (const message of messages) {
-    if (message.role === "user") {
-      userMessageCount++;
-      continue;
-    }
-
-    if (message.role !== "bot" || userMessageCount === 0) continue;
-    if (message.recommendations && message.recommendations.length > 0) continue;
-    if (isChatStartMessage(message.content)) continue;
-    if (isAreaSelectPrompt(message.content)) continue;
-    if (message.content.startsWith("エリアを「")) continue;
-
-    return true;
-  }
-
-  return false;
 }
 
 function shouldShowRecommendLink(
@@ -254,6 +236,9 @@ export function ChatBot() {
   const [loading, setLoading] = useState(false);
   /** 入力中インジケータはこれ1つだけ（返信開始で false） */
   const [awaitingBotReply, setAwaitingBotReply] = useState(false);
+  const [quickReplies, setQuickReplies] = useState<string[]>([
+    ...INITIAL_QUICK_REPLIES,
+  ]);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [hydrated, setHydrated] = useState(false);
   const [scrollAnchor, setScrollAnchor] = useState<{
@@ -461,6 +446,7 @@ export function ChatBot() {
     const areas = [...draftAreas];
     setSelectedAreas(areas);
     setStep("chat");
+    setQuickReplies([...INITIAL_QUICK_REPLIES]);
     setMessages((current) => {
       if (current.length === 0) {
         return [createAreaStartMessage()];
@@ -489,6 +475,8 @@ export function ChatBot() {
     setDraftAreas([]);
     setMessages([]);
     setInput("");
+    setAwaitingBotReply(false);
+    setQuickReplies([...INITIAL_QUICK_REPLIES]);
     saveState({ step: "area", selectedAreas: [], messages: [] });
   }, []);
 
@@ -513,8 +501,11 @@ export function ChatBot() {
       setInput("");
       setScrollAnchor({ kind: "user-question", messageId: userMessage.id });
 
+      let latestBotText = "";
+
       const setBotContent = (content: string) => {
         const styled = applyCatSpeechStyle(content);
+        latestBotText = styled;
         setAwaitingBotReply(false);
         setMessages((current) => {
           const exists = current.some((message) => message.id === botMessageId);
@@ -594,6 +585,12 @@ export function ChatBot() {
           }
         }
 
+        if (latestBotText) {
+          setQuickReplies(
+            suggestFollowUpQuestions(trimmed, latestBotText, 3),
+          );
+        }
+
         setScrollAnchor({ kind: "user-question", messageId: userMessage.id });
       } catch (error) {
         setBotContent(
@@ -603,6 +600,11 @@ export function ChatBot() {
               : "うまく答えられなかったにゃ 時間をおいてもう一度試してみてにゃ",
           ),
         );
+        if (latestBotText) {
+          setQuickReplies(
+            suggestFollowUpQuestions(trimmed, latestBotText, 3),
+          );
+        }
         setScrollAnchor({ kind: "user-question", messageId: userMessage.id });
       } finally {
         setAwaitingBotReply(false);
@@ -702,7 +704,8 @@ export function ChatBot() {
     }
   }, [goToAreaSelection, loading, messages, selectedAreas]);
 
-  const showFaqQuickReplies = !hasAiConversationReply(messages);
+  const showQuickReplies =
+    step === "chat" && !loading && !awaitingBotReply && quickReplies.length > 0;
 
   if (pathname.startsWith("/admin")) {
     return null;
@@ -895,10 +898,27 @@ export function ChatBot() {
                       </div>
                     ))}
                     {awaitingBotReply ? <TypingIndicator /> : null}
+                    {showQuickReplies ? (
+                      <div className="pt-1">
+                        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]">
+                          {quickReplies.map((reply) => (
+                            <button
+                              key={reply}
+                              type="button"
+                              disabled={loading || awaitingBotReply}
+                              onClick={() => void sendMessage(reply)}
+                              className="min-h-[40px] shrink-0 rounded-full border border-gold/35 bg-white px-3.5 py-2 text-xs font-medium text-charcoal shadow-sm transition hover:border-gold disabled:opacity-50"
+                            >
+                              {reply}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ) : null}
                   </div>
 
                   {!loading && (
-                    <div className="shrink-0 space-y-2 border-t border-gold/15 px-3 py-2">
+                    <div className="shrink-0 border-t border-gold/15 px-3 py-2">
                       <button
                         type="button"
                         onClick={goToAreaSelection}
@@ -906,21 +926,6 @@ export function ChatBot() {
                       >
                         エリアを変更する
                       </button>
-                      {showFaqQuickReplies && (
-                        <div className="flex gap-2 overflow-x-auto pb-1">
-                          {FAQ_QUICK_REPLIES.map((reply) => (
-                            <button
-                              key={reply}
-                              type="button"
-                              disabled={loading}
-                              onClick={() => void sendMessage(reply)}
-                              className="shrink-0 rounded-full border border-gold/30 bg-white px-3 py-1.5 text-xs text-charcoal hover:border-gold disabled:opacity-50"
-                            >
-                              {reply}
-                            </button>
-                          ))}
-                        </div>
-                      )}
                     </div>
                   )}
 
