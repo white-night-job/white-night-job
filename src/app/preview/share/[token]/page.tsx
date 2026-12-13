@@ -6,19 +6,13 @@ import { SITE_BRAND_JA } from "@/lib/site";
 export const dynamic = "force-dynamic";
 
 type PageProps = {
-  params: Promise<{ token: string }> | { token: string };
+  params: Promise<{ token: string }>;
 };
 
 export const metadata: Metadata = {
   title: `下書きプレビュー｜${SITE_BRAND_JA}`,
   robots: { index: false, follow: false, nocache: true },
 };
-
-async function resolveParams(
-  params: PageProps["params"],
-): Promise<{ token: string }> {
-  return await Promise.resolve(params);
-}
 
 function StatusMessage({
   title,
@@ -38,7 +32,7 @@ function StatusMessage({
 }
 
 export default async function DraftPreviewSharePage({ params }: PageProps) {
-  const { token } = await resolveParams(params);
+  const { token } = await params;
 
   let lookup;
   try {

@@ -3,13 +3,18 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { CompareButton } from "@/components/CompareButton";
 import { CompareRelatedShops } from "@/components/CompareRelatedShops";
 import { FavoriteButton } from "@/components/FavoriteButton";
-import { GirlReviewsJumpCard, GirlReviewsSection } from "@/components/GirlReviewsSection";
+import { GirlReviewsJumpCard, GirlReviewsSection, GIRL_REVIEWS_SECTION_ID } from "@/components/GirlReviewsSection";
 import { SampleListingDetailNote } from "@/components/SampleListingNotice";
+import { JobDetailMobileApplyBar } from "@/components/JobDetailMobileApplyBar";
+import {
+  JobDetailSectionNav,
+  type JobDetailNavItem,
+} from "@/components/JobDetailSectionNav";
 import { JobFaqSection } from "@/components/JobFaqSection";
 import { JobHeroImage } from "@/components/JobHeroImage";
 import { LineApplyButton, PhoneApplyButton } from "@/components/LineApplyButton";
@@ -34,6 +39,16 @@ import {
 } from "@/lib/susukino-seo";
 import type { Job } from "@/types/job";
 import type { GirlReview } from "@/types/girl-review";
+
+const JOB_DETAIL_TOP_ID = "jd-top";
+const JOB_DETAIL_CONDITIONS_ID = "jd-conditions";
+const JOB_DETAIL_FEATURES_ID = "jd-features";
+const JOB_DETAIL_STORE_INFO_ID = "jd-store-info";
+const JOB_DETAIL_PHOTOS_ID = "jd-photos";
+
+function isHourlyPayLabel(label: string): boolean {
+  return label === "本入時給" || label === "体入時給" || label === "時給";
+}
 
 const StoreImagesGallery = dynamic(
   () =>
@@ -287,6 +302,35 @@ export function JobDetailView({
     : [];
   const conditionRows = buildJobConditionRows(job);
   const displayStoreImages = getDisplayStoreImages(job);
+  const hasFeaturesSection =
+    benefitGroups.length > 0 ||
+    otherBenefits.length > 0 ||
+    Boolean(job.descriptionText?.trim());
+  const hasReviewsSection = girlReviews.length > 0;
+  const navItems = useMemo(() => {
+    const items: JobDetailNavItem[] = [
+      { id: JOB_DETAIL_TOP_ID, label: "トップ" },
+    ];
+    if (conditionRows.length > 0) {
+      items.push({ id: JOB_DETAIL_CONDITIONS_ID, label: "給与・勤務条件" });
+    }
+    if (hasFeaturesSection) {
+      items.push({ id: JOB_DETAIL_FEATURES_ID, label: "お店の特徴" });
+    }
+    if (hasReviewsSection) {
+      items.push({ id: GIRL_REVIEWS_SECTION_ID, label: "口コミ" });
+    }
+    items.push({ id: JOB_DETAIL_STORE_INFO_ID, label: "店舗情報" });
+    if (displayStoreImages.length > 0) {
+      items.push({ id: JOB_DETAIL_PHOTOS_ID, label: "店内写真" });
+    }
+    return items;
+  }, [
+    conditionRows.length,
+    displayStoreImages.length,
+    hasFeaturesSection,
+    hasReviewsSection,
+  ]);
   const isSusukinoGirlsBar = isSusukinoGirlsBarJob(job);
   const susukinoGirlsBarBackLink = isSusukinoGirlsBar
     ? getSusukinoGirlsBarListingBackLink(job.id)
@@ -353,7 +397,7 @@ export function JobDetailView({
   });
 
   return (
-    <div className="job-detail-shell mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-8">
+    <div className="job-detail-shell job-detail-shell--mobile-apply mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-8">
       {previewNotice && (
         <div className="fixed left-1/2 top-20 z-[120] w-[min(92vw,24rem)] -translate-x-1/2 rounded-2xl border border-gold/40 bg-charcoal px-4 py-3 text-center text-sm font-medium text-white shadow-2xl">
           {previewNotice}
@@ -418,7 +462,22 @@ export function JobDetailView({
       <div className="job-detail-layout">
         <article className="job-detail-main rounded-2xl border border-gold/25 bg-white shadow-gold">
           <JobHeroImage shopName={job.shopName} imageUrl={job.imageUrl} />
-          <div className="border-b border-gold/20 px-5 py-6 sm:px-8">
+          <JobDetailSectionNav
+            items={navItems}
+            observeKey={showExtras}
+            onBeforeNavigate={(id) => {
+              if (
+                id === JOB_DETAIL_FEATURES_ID ||
+                id === GIRL_REVIEWS_SECTION_ID
+              ) {
+                setShowExtras(true);
+              }
+            }}
+          />
+          <div
+            id={JOB_DETAIL_TOP_ID}
+            className="job-detail-anchor border-b border-gold/20 px-5 py-6 sm:px-8"
+          >
             <p className="text-sm font-medium text-gold-dark">
               {formatLocation(job)} ·{" "}
               {getPublishedSeoLandingByDistrictJobType(
@@ -456,6 +515,9 @@ export function JobDetailView({
             </div>
             <SampleListingDetailNote />
             <p className="mt-2 font-medium text-charcoal">{job.title}</p>
+            {job.salary?.trim() ? (
+              <p className="job-detail-salary-hero mt-2">{job.salary}</p>
+            ) : null}
             {job.introductionText && (
               <p className="mt-2 text-sm leading-relaxed text-muted sm:text-base">
                 {job.introductionText}
@@ -490,14 +552,19 @@ export function JobDetailView({
             ) : null}
 
             {displayStoreImages.length > 0 ? (
-              <StoreImagesGallery
-                images={displayStoreImages}
-                shopName={job.shopName}
-              />
+              <div id={JOB_DETAIL_PHOTOS_ID} className="job-detail-anchor">
+                <StoreImagesGallery
+                  images={displayStoreImages}
+                  shopName={job.shopName}
+                />
+              </div>
             ) : null}
 
             {conditionRows.length > 0 ? (
-              <section className="rounded-3xl border border-gold/25 bg-gradient-to-br from-white to-ivory p-3 shadow-[0_8px_28px_rgba(201,169,98,0.12)] sm:p-4">
+              <section
+                id={JOB_DETAIL_CONDITIONS_ID}
+                className="job-detail-anchor rounded-3xl border border-gold/25 bg-gradient-to-br from-white to-ivory p-3 shadow-[0_8px_28px_rgba(201,169,98,0.12)] sm:p-4"
+              >
                 <h2 className="mb-2.5 flex items-center gap-2 font-serif text-xl font-semibold text-charcoal sm:mb-3">
                   <span className="text-gold-dark">◆</span>
                   給与・勤務条件
@@ -507,6 +574,7 @@ export function JobDetailView({
                     const fullWidth =
                       row.label === "各種バック" ||
                       row.label === "体験入店の条件・注意事項";
+                    const isPay = isHourlyPayLabel(row.label);
                     return (
                       <div
                         key={`${row.label}:${row.value}`}
@@ -514,12 +582,22 @@ export function JobDetailView({
                           fullWidth
                             ? "col-span-2 sm:col-span-3 lg:col-span-4"
                             : ""
-                        }`}
+                        } ${isPay ? "job-detail-pay-card" : ""}`}
                       >
-                        <dt className="text-[10px] font-medium leading-tight text-muted sm:text-[11px]">
+                        <dt
+                          className={`text-[10px] font-medium leading-tight sm:text-[11px] ${
+                            isPay ? "job-detail-pay-label" : "text-muted"
+                          }`}
+                        >
                           {row.label}
                         </dt>
-                        <dd className="mt-0.5 whitespace-pre-wrap text-[13px] font-semibold leading-snug text-charcoal sm:text-sm">
+                        <dd
+                          className={`mt-0.5 whitespace-pre-wrap leading-snug ${
+                            isPay
+                              ? "job-detail-pay-value"
+                              : "text-[13px] font-semibold text-charcoal sm:text-sm"
+                          }`}
+                        >
                           {row.value}
                         </dd>
                       </div>
@@ -552,7 +630,10 @@ export function JobDetailView({
               </p>
             ) : null}
 
-            <section className="rounded-3xl border border-gold/25 bg-gradient-to-br from-white to-ivory p-5 shadow-[0_8px_28px_rgba(201,169,98,0.12)]">
+            <section
+              id={JOB_DETAIL_STORE_INFO_ID}
+              className="job-detail-anchor rounded-3xl border border-gold/25 bg-gradient-to-br from-white to-ivory p-5 shadow-[0_8px_28px_rgba(201,169,98,0.12)]"
+            >
               <h2 className="mb-4 flex items-center gap-2 font-serif text-xl font-semibold text-charcoal">
                 <span className="text-gold-dark">◆</span>
                 お店の基本情報
@@ -684,59 +765,65 @@ export function JobDetailView({
                     </div>
                   </section>
                 )}
-                {benefitGroups.length > 0 && (
-                  <section className="space-y-4">
-                    <h2 className="text-base font-semibold text-charcoal">待遇</h2>
-                    {benefitGroups.map((group) => (
-                      <div
-                        key={group.title}
-                        className="rounded-2xl border border-gold/20 bg-ivory p-4"
-                      >
-                        <h3 className="mb-3 text-sm font-semibold text-gold-dark">
-                          {group.title}
-                        </h3>
-                        <ul className="flex flex-wrap gap-2">
-                          {group.items.map((benefit) => (
+                {hasFeaturesSection ? (
+                  <div id={JOB_DETAIL_FEATURES_ID} className="job-detail-anchor space-y-4">
+                    {benefitGroups.length > 0 && (
+                      <section className="space-y-4">
+                        <h2 className="text-base font-semibold text-charcoal">
+                          待遇
+                        </h2>
+                        {benefitGroups.map((group) => (
+                          <div
+                            key={group.title}
+                            className="rounded-2xl border border-gold/20 bg-ivory p-4"
+                          >
+                            <h3 className="mb-3 text-sm font-semibold text-gold-dark">
+                              {group.title}
+                            </h3>
+                            <ul className="flex flex-wrap gap-2">
+                              {group.items.map((benefit) => (
+                                <li
+                                  key={benefit}
+                                  className="rounded-full border border-gold/30 bg-white px-3 py-1.5 text-sm text-charcoal"
+                                >
+                                  {benefit}
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        ))}
+                      </section>
+                    )}
+                    {otherBenefits.length > 0 && (
+                      <section className="rounded-2xl border border-gold/20 bg-ivory p-4">
+                        <h2 className="mb-3 text-base font-semibold text-charcoal">
+                          その他待遇
+                        </h2>
+                        <ul className="space-y-2">
+                          {otherBenefits.map((benefit) => (
                             <li
                               key={benefit}
-                              className="rounded-full border border-gold/30 bg-white px-3 py-1.5 text-sm text-charcoal"
+                              className="rounded-xl border border-gold/20 bg-white px-3 py-2 text-sm text-charcoal"
                             >
                               {benefit}
                             </li>
                           ))}
                         </ul>
-                      </div>
-                    ))}
-                  </section>
-                )}
-                {otherBenefits.length > 0 && (
-                  <section className="rounded-2xl border border-gold/20 bg-ivory p-4">
-                    <h2 className="mb-3 text-base font-semibold text-charcoal">
-                      その他待遇
-                    </h2>
-                    <ul className="space-y-2">
-                      {otherBenefits.map((benefit) => (
-                        <li
-                          key={benefit}
-                          className="rounded-xl border border-gold/20 bg-white px-3 py-2 text-sm text-charcoal"
-                        >
-                          {benefit}
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                )}
+                      </section>
+                    )}
+                    {job.descriptionText && (
+                      <section className="rounded-2xl border border-gold/20 bg-ivory p-4">
+                        <h2 className="mb-3 text-base font-semibold text-charcoal">
+                          どんなお店？
+                        </h2>
+                        <p className="whitespace-pre-wrap text-sm leading-relaxed text-charcoal sm:text-base">
+                          {job.descriptionText}
+                        </p>
+                      </section>
+                    )}
+                  </div>
+                ) : null}
                 <JobFaqSection job={job} />
-                {job.descriptionText && (
-                  <section className="rounded-2xl border border-gold/20 bg-ivory p-4">
-                    <h2 className="mb-3 text-base font-semibold text-charcoal">
-                      どんなお店？
-                    </h2>
-                    <p className="whitespace-pre-wrap text-sm leading-relaxed text-charcoal sm:text-base">
-                      {job.descriptionText}
-                    </p>
-                  </section>
-                )}
               </>
             ) : (
               <div className="space-y-3" aria-hidden>
@@ -771,9 +858,7 @@ export function JobDetailView({
                 ? formatJobTypeSeoLabel(job.jobType)
                 : job.jobType}
             </p>
-            <p className="mt-3 text-base font-semibold text-charcoal">
-              {job.salary}
-            </p>
+            <p className="job-detail-salary-hero mt-3">{job.salary}</p>
             <div className="mt-4 flex items-center gap-2">
               <FavoriteSlot
                 jobId={job.id}
@@ -839,6 +924,13 @@ export function JobDetailView({
       })()}
 
       {!preview && <CompareRelatedShops job={job} />}
+
+      <JobDetailMobileApplyBar
+        job={job}
+        preview={preview}
+        favoritesReady={favoritesReady}
+        onPreviewNotice={() => showPreviewNotice()}
+      />
     </div>
   );
 }
