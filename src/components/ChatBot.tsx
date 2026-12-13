@@ -9,11 +9,14 @@ import { useUserSession } from "@/components/UserSessionProvider";
 import { MEMBER_PATHS } from "@/lib/member-access";
 import { CHAT_AREA_OPTIONS } from "@/lib/chat/area-options";
 import { formatDistrictLabel } from "@/data/districts";
+import { ChatMessageContent } from "@/lib/chat/format-message";
 import { FAQ_QUICK_REPLIES } from "@/lib/chat/system-prompt";
 import type { ChatRecommendation } from "@/lib/chat/types";
 
 const STORAGE_KEY = "white-night-chat-state";
 const MAX_STORED_MESSAGES = 50;
+/** APIへ送る会話履歴の上限（直近のみ） */
+const MAX_API_HISTORY = 10;
 
 type ChatStep = "area" | "chat";
 
@@ -71,6 +74,7 @@ function shouldShowRecommendLink(
   messageIndex: number,
 ): boolean {
   if (message.role !== "bot") return false;
+  if (!message.content.trim()) return false;
   if (message.recommendations && message.recommendations.length > 0) return false;
   if (message.content === CHAT_START_MESSAGE) return false;
   if (message.content === "先に希望エリアを選択してください") return false;
@@ -121,9 +125,27 @@ function saveState(state: StoredChatState) {
   );
 }
 
+function isNoiseForApi(message: ChatMessage): boolean {
+  if (!message.content.trim()) return true;
+  if (message.content === CHAT_START_MESSAGE) return true;
+  if (message.content === "先に希望エリアを選択してください") return true;
+  if (message.content.startsWith("エリアを「")) return true;
+  if (
+    message.recommendations &&
+    message.recommendations.length > 0 &&
+    (message.content.includes("見つかりました") ||
+      message.content.includes("見つかりませんでした"))
+  ) {
+    return true;
+  }
+  return false;
+}
+
 function toApiMessages(messages: ChatMessage[]) {
   return messages
     .filter((message) => message.role === "user" || message.role === "bot")
+    .filter((message) => !isNoiseForApi(message))
+    .slice(-MAX_API_HISTORY)
     .map((message) => ({
       role: message.role === "bot" ? ("assistant" as const) : ("user" as const),
       content: message.content,
@@ -440,10 +462,23 @@ export function ChatBot() {
       };
 
       const historyForApi = toApiMessages([...messages, userMessage]);
+      const botMessageId = createId();
 
-      setMessages((current) => [...current, userMessage]);
+      setMessages((current) => [
+        ...current,
+        userMessage,
+        { id: botMessageId, role: "bot", content: "" },
+      ]);
       setInput("");
       setScrollAnchor({ kind: "user-question", messageId: userMessage.id });
+
+      const setBotContent = (content: string) => {
+        setMessages((current) =>
+          current.map((message) =>
+            message.id === botMessageId ? { ...message, content } : message,
+          ),
+        );
+      };
 
       try {
         const response = await fetch("/api/chat", {
@@ -452,47 +487,68 @@ export function ChatBot() {
           body: JSON.stringify({
             messages: historyForApi,
             selectedAreas,
+            stream: true,
           }),
         });
 
-        const data = (await response.json()) as {
-          reply?: string;
-          message?: string;
-        };
-
         if (response.status === 401) {
+          setMessages((current) =>
+            current.filter((message) => message.id !== botMessageId),
+          );
           setOpen(false);
           setMemberGateOpen(true);
           return;
         }
 
-        if (!response.ok) {
-          throw new Error(data.message ?? "送信に失敗しました。");
+        const contentType = response.headers.get("content-type") ?? "";
+
+        if (contentType.includes("application/json")) {
+          const data = (await response.json()) as {
+            reply?: string;
+            message?: string;
+          };
+
+          if (!response.ok) {
+            throw new Error(data.message ?? "送信に失敗しました。");
+          }
+
+          setBotContent(
+            data.reply ?? "申し訳ありません。もう一度お試しください。",
+          );
+        } else {
+          if (!response.ok || !response.body) {
+            throw new Error("送信に失敗しました。");
+          }
+
+          const reader = response.body.getReader();
+          const decoder = new TextDecoder();
+          let accumulated = "";
+
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            accumulated += decoder.decode(value, { stream: true });
+            setBotContent(accumulated);
+          }
+
+          accumulated += decoder.decode();
+          const trimmed = accumulated.trim();
+          if (!trimmed) {
+            setBotContent(
+              "うまく回答できませんでした。時間をおいてもう一度お試しください",
+            );
+          } else if (trimmed !== accumulated) {
+            setBotContent(trimmed);
+          }
         }
 
-        const botMessageId = createId();
-        setMessages((current) => [
-          ...current,
-          {
-            id: botMessageId,
-            role: "bot",
-            content: data.reply ?? "申し訳ありません。もう一度お試しください。",
-          },
-        ]);
         setScrollAnchor({ kind: "user-question", messageId: userMessage.id });
       } catch (error) {
-        const botMessageId = createId();
-        setMessages((current) => [
-          ...current,
-          {
-            id: botMessageId,
-            role: "bot",
-            content:
-              error instanceof Error
-                ? error.message
-                : "うまく回答できませんでした。時間をおいてもう一度お試しください",
-          },
-        ]);
+        setBotContent(
+          error instanceof Error
+            ? error.message
+            : "うまく回答できませんでした。時間をおいてもう一度お試しください",
+        );
         setScrollAnchor({ kind: "user-question", messageId: userMessage.id });
       } finally {
         setLoading(false);
@@ -712,13 +768,21 @@ export function ChatBot() {
                         className={`scroll-mt-2 flex ${message.role === "user" ? "justify-end" : "justify-start"}`}
                       >
                         <div
-                          className={`max-w-full rounded-2xl px-3 py-2 text-sm leading-relaxed whitespace-pre-wrap sm:max-w-[92%] ${
+                          className={`max-w-full rounded-2xl px-3 py-2 text-sm leading-relaxed sm:max-w-[92%] ${
                             message.role === "user"
-                              ? "bg-gold text-white"
-                              : "border border-gold/20 bg-white text-charcoal"
+                              ? "whitespace-pre-wrap break-words bg-gold text-white [overflow-wrap:anywhere]"
+                              : "break-words border border-gold/20 bg-white text-charcoal [overflow-wrap:anywhere]"
                           }`}
                         >
-                          {message.content}
+                          {message.role === "bot" ? (
+                            message.content ? (
+                              <ChatMessageContent content={message.content} />
+                            ) : loading ? (
+                              <span className="text-muted">入力中…</span>
+                            ) : null
+                          ) : (
+                            message.content
+                          )}
                           {shouldShowRecommendLink(
                             message,
                             messages,

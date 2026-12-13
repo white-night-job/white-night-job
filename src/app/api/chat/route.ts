@@ -3,6 +3,7 @@ import { getErrorMessage } from "@/lib/api-error";
 import {
   generateChatReply,
   isOpenAiConfigured,
+  streamChatReply,
   type ChatCompletionMessage,
 } from "@/lib/chat/ai-responder";
 import type { ChatApiMessage, ChatApiResponse } from "@/lib/chat/types";
@@ -10,7 +11,8 @@ import { getAuthenticatedUserId } from "@/lib/user-auth";
 
 export const dynamic = "force-dynamic";
 
-const MAX_MESSAGES = 30;
+/** 直近のやり取りだけ送る（トークン削減・応答高速化） */
+const MAX_MESSAGES = 10;
 const UNCONFIGURED_REPLY = "現在チャット機能の準備中です";
 const ERROR_REPLY =
   "うまく回答できませんでした。時間をおいてもう一度お試しください";
@@ -50,11 +52,11 @@ function toCompletionMessages(
     return [
       {
         role: "user" as const,
-        content: `（システム情報：ユーザーが選択した希望エリアは「${selectedAreas.join("、")}」です。このエリアを前提に回答してください。）`,
+        content: `（希望エリア：${selectedAreas.join("、")}。このエリアを前提に短く答えてください。）`,
       },
       {
         role: "assistant" as const,
-        content: "承知しました。選択エリアを踏まえてご案内します。",
+        content: "はい、承知しました。",
       },
       ...completionMessages,
     ];
@@ -73,9 +75,11 @@ export async function POST(request: Request) {
     const body = (await request.json()) as {
       messages?: unknown;
       selectedAreas?: unknown;
+      stream?: unknown;
     };
     const messages = sanitizeMessages(body.messages);
     const selectedAreas = sanitizeSelectedAreas(body.selectedAreas);
+    const wantStream = body.stream === true;
 
     if (messages.length === 0) {
       return NextResponse.json(
@@ -85,6 +89,14 @@ export async function POST(request: Request) {
     }
 
     if (!isOpenAiConfigured()) {
+      if (wantStream) {
+        return new Response(UNCONFIGURED_REPLY, {
+          headers: {
+            "Content-Type": "text/plain; charset=utf-8",
+            "Cache-Control": "no-store",
+          },
+        });
+      }
       const response: ChatApiResponse = {
         reply: UNCONFIGURED_REPLY,
         recommendations: [],
@@ -93,6 +105,27 @@ export async function POST(request: Request) {
     }
 
     const completionMessages = toCompletionMessages(messages, selectedAreas);
+
+    if (wantStream) {
+      try {
+        const stream = await streamChatReply(completionMessages);
+        return new Response(stream, {
+          headers: {
+            "Content-Type": "text/plain; charset=utf-8",
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+          },
+        });
+      } catch (error) {
+        console.error("OpenAI chat stream failed:", error);
+        return new Response(ERROR_REPLY, {
+          headers: {
+            "Content-Type": "text/plain; charset=utf-8",
+            "Cache-Control": "no-store",
+          },
+        });
+      }
+    }
 
     let reply: string;
     try {
