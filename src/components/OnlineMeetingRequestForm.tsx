@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { copyTextToClipboard } from "@/lib/clipboard";
 import {
   ONLINE_MEETING_LINE_ACCOUNT_ID,
@@ -20,11 +20,14 @@ type ConfirmState = {
   copied: boolean;
 };
 
+type CopyFeedback = "idle" | "success" | "error";
+
 export function OnlineMeetingRequestForm({
   lineOfficialAccountId = ONLINE_MEETING_LINE_ACCOUNT_ID,
 }: Props) {
   const minDate = useMemo(() => getLocalDateInputMin(), []);
 
+  const [area, setArea] = useState("");
   const [shopName, setShopName] = useState("");
   const [contactName, setContactName] = useState("");
   const [preferredDate, setPreferredDate] = useState("");
@@ -43,8 +46,20 @@ export function OnlineMeetingRequestForm({
     second?: string;
   }>({});
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
+  const [copyFeedback, setCopyFeedback] = useState<CopyFeedback>("idle");
+  const [openingLine, setOpeningLine] = useState(false);
+  const copyFeedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const openingLineTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyFeedbackTimerRef.current) clearTimeout(copyFeedbackTimerRef.current);
+      if (openingLineTimerRef.current) clearTimeout(openingLineTimerRef.current);
+    };
+  }, []);
 
   const canSubmit =
+    area.trim().length > 0 &&
     shopName.trim().length > 0 &&
     contactName.trim().length > 0 &&
     preferredDate.trim().length > 0 &&
@@ -94,7 +109,7 @@ export function OnlineMeetingRequestForm({
 
     const nextFieldErrors: typeof fieldErrors = {};
 
-    if (!shopName.trim() || !contactName.trim()) {
+    if (!area.trim() || !shopName.trim() || !contactName.trim()) {
       setError("必須項目を入力してください。");
       return;
     }
@@ -139,6 +154,7 @@ export function OnlineMeetingRequestForm({
         : "";
 
     const message = buildOnlineMeetingLineMessage({
+      area,
       shopName,
       contactName,
       preferredDate,
@@ -152,6 +168,8 @@ export function OnlineMeetingRequestForm({
       lineOfficialAccountId,
     );
     const copied = await copyTextToClipboard(message);
+    setCopyFeedback("idle");
+    setOpeningLine(false);
     setConfirm({
       message,
       lineUrl,
@@ -160,22 +178,50 @@ export function OnlineMeetingRequestForm({
   }
 
   async function handleCopyConfirmMessage() {
-    if (!confirm) return;
+    if (!confirm || openingLine) return;
     const copied = await copyTextToClipboard(confirm.message);
     setConfirm({
       ...confirm,
       copied,
     });
+    setCopyFeedback(copied ? "success" : "error");
+    if (copyFeedbackTimerRef.current) clearTimeout(copyFeedbackTimerRef.current);
+    copyFeedbackTimerRef.current = setTimeout(() => {
+      setCopyFeedback("idle");
+    }, 2000);
   }
 
   function handleOpenLine() {
-    if (!confirm) return;
-    window.open(confirm.lineUrl, "_blank", "noopener,noreferrer");
+    if (!confirm || openingLine) return;
+    setOpeningLine(true);
+    if (openingLineTimerRef.current) clearTimeout(openingLineTimerRef.current);
+
+    try {
+      window.open(confirm.lineUrl, "_blank", "noopener,noreferrer");
+    } catch {
+      /* still reset so the button can be used again */
+    }
+
+    // LINE アプリへ遷移しても画面に戻れるよう、一定時間後に操作可能へ戻す
+    openingLineTimerRef.current = setTimeout(() => {
+      setOpeningLine(false);
+    }, 1500);
   }
 
   function handleCloseConfirm() {
+    if (copyFeedbackTimerRef.current) clearTimeout(copyFeedbackTimerRef.current);
+    if (openingLineTimerRef.current) clearTimeout(openingLineTimerRef.current);
+    setCopyFeedback("idle");
+    setOpeningLine(false);
     setConfirm(null);
   }
+
+  const copyButtonLabel =
+    copyFeedback === "success"
+      ? "✓ コピーしました"
+      : copyFeedback === "error"
+        ? "コピーできませんでした"
+        : "文章をコピーする";
 
   return (
     <>
@@ -184,6 +230,23 @@ export function OnlineMeetingRequestForm({
         onSubmit={(e) => void handleSubmit(e)}
         noValidate
       >
+        <div className="wnm-form__field">
+          <label htmlFor="wnm-area">
+            地域<span className="wnm-form__req">必須</span>
+          </label>
+          <input
+            id="wnm-area"
+            name="area"
+            type="text"
+            className="wnm-form__text"
+            autoComplete="address-level2"
+            required
+            value={area}
+            onChange={(e) => setArea(e.target.value)}
+            placeholder="例）すすきの、琴似、北24条、手稲"
+          />
+        </div>
+
         <div className="wnm-form__field">
           <label htmlFor="wnm-shop-name">
             店舗名<span className="wnm-form__req">必須</span>
@@ -445,22 +508,40 @@ export function OnlineMeetingRequestForm({
             <div className="wnm-confirm__actions">
               <button
                 type="button"
-                className="wnm-confirm__copy"
+                className={`wnm-confirm__copy${
+                  copyFeedback === "success"
+                    ? " wnm-confirm__copy--success"
+                    : copyFeedback === "error"
+                      ? " wnm-confirm__copy--error"
+                      : ""
+                }`}
                 onClick={() => void handleCopyConfirmMessage()}
+                disabled={openingLine}
+                aria-live="polite"
               >
-                文章をコピーする
+                {copyButtonLabel}
               </button>
               <button
                 type="button"
                 className="wnm-confirm__line"
                 onClick={handleOpenLine}
+                disabled={openingLine}
+                aria-busy={openingLine}
               >
-                LINEを開く
+                {openingLine ? (
+                  <span className="wnm-confirm__line-opening">
+                    <span className="wnm-confirm__spinner" aria-hidden />
+                    LINEを開いています…
+                  </span>
+                ) : (
+                  "LINEを開く"
+                )}
               </button>
               <button
                 type="button"
                 className="wnm-confirm__back"
                 onClick={handleCloseConfirm}
+                disabled={openingLine}
               >
                 入力内容を修正する
               </button>

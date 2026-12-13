@@ -2,6 +2,7 @@
 export const ONLINE_MEETING_LINE_ACCOUNT_ID = "@266bbynf";
 
 export type OnlineMeetingRequestInput = {
+  area: string;
   shopName: string;
   contactName: string;
   preferredDate: string;
@@ -33,6 +34,7 @@ export function buildOnlineMeetingLineMessage(
     "【White Night Job】",
     "---オンライン面談---",
     "",
+    `地域：${input.area.trim()}`,
     `店舗名：${input.shopName.trim()}`,
     `ご担当者名：${input.contactName.trim()}`,
     `第1希望日時：${first}`,
