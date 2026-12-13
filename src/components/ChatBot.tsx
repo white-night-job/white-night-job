@@ -898,9 +898,19 @@ export function ChatBot() {
                       </div>
                     ))}
                     {awaitingBotReply ? <TypingIndicator /> : null}
-                    {showQuickReplies ? (
-                      <div className="pt-1">
-                        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]">
+                  </div>
+
+                  {!loading ? (
+                    <div className="shrink-0 space-y-2 overflow-x-hidden border-t border-gold/15 px-3 py-2">
+                      <button
+                        type="button"
+                        onClick={goToAreaSelection}
+                        className="w-full py-1 text-xs text-muted hover:text-charcoal"
+                      >
+                        エリアを変更する
+                      </button>
+                      {showQuickReplies ? (
+                        <div className="flex max-w-full gap-2 overflow-x-auto pb-0.5 [scrollbar-width:thin]">
                           {quickReplies.map((reply) => (
                             <button
                               key={reply}
@@ -913,21 +923,9 @@ export function ChatBot() {
                             </button>
                           ))}
                         </div>
-                      </div>
-                    ) : null}
-                  </div>
-
-                  {!loading && (
-                    <div className="shrink-0 border-t border-gold/15 px-3 py-2">
-                      <button
-                        type="button"
-                        onClick={goToAreaSelection}
-                        className="w-full py-1 text-xs text-muted hover:text-charcoal"
-                      >
-                        エリアを変更する
-                      </button>
+                      ) : null}
                     </div>
-                  )}
+                  ) : null}
 
                   <form
                     className="chat-bot-field flex shrink-0 gap-2 border-t border-gold/20 bg-white p-3"
