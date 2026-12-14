@@ -6704,92 +6704,113 @@ body.compare-bar-visible {
   scroll-margin-top: 7rem;
 }
 
-/* おすすめPoint：小さな雲見出し + 中央揃え紹介文（コンパクト） */
+/* おすすめPoint：左上の手描き雲見出し + 中央の紹介文（カードなし） */
 .job-recommend-point {
   position: relative;
-  margin: 0.55rem 0 0.7rem;
-  padding: 0.55rem 0.85rem 0.7rem;
-  background: linear-gradient(180deg, #fcf8f2 0%, #f7f1e8 100%);
-  border: 1px solid rgba(201, 169, 98, 0.22);
-  border-radius: 1rem;
-  min-height: 0;
+  margin: 0.35rem 0 0.55rem;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
 }
 
-.job-recommend-point-title {
+.job-recommend-point-cloud {
+  position: relative;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  width: 7.4rem;
+  height: 3.05rem;
   margin: 0;
-  padding: 0.28rem 0.75rem 0.34rem;
+}
+
+.job-recommend-point-cloud-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.job-recommend-point-cloud-fill {
+  fill: #fff4ec;
+}
+
+.job-recommend-point-cloud-stroke {
+  fill: none;
+  stroke: #d4a574;
+  stroke-width: 1.35;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.job-recommend-point-title {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  padding: 0 0.2rem 0.15rem;
   font-size: 0.72rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
   line-height: 1.2;
-  color: #8b6914;
-  background: linear-gradient(180deg, #fff6ef 0%, #f6e6d8 100%);
-  border: 1px solid rgba(201, 169, 98, 0.45);
-  /* 小さな雲型（文字が収まる程度） */
-  border-radius: 1.1rem 1.35rem 1.15rem 1.4rem / 1.25rem 1.1rem 1.35rem 1.2rem;
-  box-shadow: 0 2px 8px rgba(201, 169, 98, 0.1);
+  color: #b08a3e;
+  white-space: nowrap;
 }
 
 .job-recommend-point-content {
-  margin-top: 0.45rem;
+  margin-top: 0.15rem;
+  padding: 0 0.5rem;
   text-align: center;
 }
 
 .job-recommend-point-rule {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin: 0.28rem auto;
-  max-width: 11.5rem;
-}
-
-.job-recommend-point-rule-line {
-  display: block;
-  width: 100%;
+  width: min(58%, 12rem);
   height: 1px;
+  margin: 0.35rem auto;
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(201, 169, 98, 0.38) 18%,
-    rgba(201, 169, 98, 0.38) 82%,
+    rgba(201, 169, 98, 0.42) 14%,
+    rgba(201, 169, 98, 0.42) 86%,
     transparent 100%
   );
-  opacity: 0.85;
 }
 
 .job-recommend-point-body {
   margin: 0;
-  padding: 0.1rem 0.25rem;
-  font-size: 0.92rem;
+  padding: 0 0.35rem;
+  font-size: 0.94rem;
   font-weight: 600;
-  line-height: 1.65;
+  line-height: 1.6;
   letter-spacing: 0.01em;
   color: #3f372f;
   white-space: pre-wrap;
   text-align: center;
+  overflow-wrap: anywhere;
 }
 
 @media (min-width: 640px) {
   .job-recommend-point {
-    margin: 0.65rem 0 0.8rem;
-    padding: 0.6rem 1rem 0.75rem;
+    margin: 0.4rem 0 0.65rem;
+  }
+
+  .job-recommend-point-cloud {
+    width: 7.9rem;
+    height: 3.2rem;
   }
 
   .job-recommend-point-title {
     font-size: 0.78rem;
-    padding: 0.3rem 0.85rem 0.36rem;
   }
 
   .job-recommend-point-body {
-    font-size: 0.98rem;
-    line-height: 1.7;
+    font-size: 1rem;
+    line-height: 1.65;
   }
 
   .job-recommend-point-rule {
-    max-width: 13rem;
+    width: min(52%, 13.5rem);
   }
 }
 

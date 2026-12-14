@@ -496,15 +496,61 @@ export function JobDetailView({
             <SampleListingDetailNote />
             {job.introductionText ? (
               <div className="job-recommend-point">
-                <p className="job-recommend-point-title">おすすめPoint</p>
+                <div className="job-recommend-point-cloud">
+                  <svg
+                    className="job-recommend-point-cloud-svg"
+                    viewBox="0 0 170 78"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                    aria-hidden
+                  >
+                    <path
+                      d="M42 54
+                        C32 54 24 47 24 38
+                        C24 30 30 24 38 23
+                        C40 14 48 8 58 8
+                        C64 8 69 10 73 14
+                        C77 8 84 5 92 5
+                        C103 5 112 13 114 23
+                        C117 21 121 20 125 20
+                        C136 20 145 28 145 38
+                        C145 40 145 41 144 43
+                        C151 45 156 50 156 57
+                        C156 65 149 71 140 71
+                        H70
+                        C70 71 66 76 60 77
+                        C63 73 64 69 63 66
+                        H55
+                        C47 66 42 61 42 54 Z"
+                      className="job-recommend-point-cloud-fill"
+                    />
+                    <path
+                      d="M42 54
+                        C32 54 24 47 24 38
+                        C24 30 30 24 38 23
+                        C40 14 48 8 58 8
+                        C64 8 69 10 73 14
+                        C77 8 84 5 92 5
+                        C103 5 112 13 114 23
+                        C117 21 121 20 125 20
+                        C136 20 145 28 145 38
+                        C145 40 145 41 144 43
+                        C151 45 156 50 156 57
+                        C156 65 149 71 140 71
+                        H70
+                        C70 71 66 76 60 77
+                        C63 73 64 69 63 66
+                        H55
+                        C47 66 42 61 42 54 Z"
+                      className="job-recommend-point-cloud-stroke"
+                    />
+                  </svg>
+                  <span className="job-recommend-point-title">おすすめPoint</span>
+                </div>
                 <div className="job-recommend-point-content">
-                  <div className="job-recommend-point-rule" aria-hidden>
-                    <span className="job-recommend-point-rule-line" />
-                  </div>
+                  <div className="job-recommend-point-rule" aria-hidden />
                   <p className="job-recommend-point-body">{job.introductionText}</p>
-                  <div className="job-recommend-point-rule" aria-hidden>
-                    <span className="job-recommend-point-rule-line" />
-                  </div>
+                  <div className="job-recommend-point-rule" aria-hidden />
                 </div>
               </div>
             ) : null}
