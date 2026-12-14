@@ -411,6 +411,9 @@ export function JobDetailView({
   const googleMapUrl = job.address
     ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(job.address)}`
     : null;
+  const googleMapEmbedUrl = job.address
+    ? `https://maps.google.com/maps?q=${encodeURIComponent(job.address)}&hl=ja&z=16&output=embed`
+    : null;
   const unsetLabel = "未設定";
   const sliderItems = [
     {
@@ -694,6 +697,17 @@ export function JobDetailView({
                   <div className="jd-store-body">
                     <p className="jd-store-label">住所</p>
                     <p className="jd-store-value">{job.address}</p>
+                    {googleMapEmbedUrl ? (
+                      <div className="jd-store-map-embed">
+                        <iframe
+                          title={`${job.shopName}の地図`}
+                          src={googleMapEmbedUrl}
+                          loading="lazy"
+                          referrerPolicy="no-referrer-when-downgrade"
+                          allowFullScreen
+                        />
+                      </div>
+                    ) : null}
                     {preview ? (
                       <button
                         type="button"

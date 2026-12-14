@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { CompareButton } from "@/components/CompareButton";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { LineApplyButton, PhoneApplyButton } from "@/components/LineApplyButton";
@@ -18,6 +19,13 @@ export function JobDetailMobileApplyBar({
   favoritesReady,
   onPreviewNotice,
 }: JobDetailMobileApplyBarProps) {
+  useEffect(() => {
+    document.body.classList.add("job-detail-mobile-apply-visible");
+    return () => {
+      document.body.classList.remove("job-detail-mobile-apply-visible");
+    };
+  }, []);
+
   return (
     <div className="job-detail-mobile-apply-bar" role="region" aria-label="応募アクション">
       <div
@@ -83,13 +91,13 @@ export function JobDetailMobileApplyBar({
               onClick={onPreviewNotice}
               className="apply-cta-btn apply-cta-btn--line job-detail-mobile-apply-line"
             >
-              <span>LINE応募</span>
+              <span>LINE質問・応募</span>
             </button>
           ) : (
             <LineApplyButton
               jobId={job.id}
               lineUrl={job.lineUrl}
-              label="LINE応募"
+              label="LINE質問・応募"
               fullWidth
               size="md"
             />
@@ -104,13 +112,13 @@ export function JobDetailMobileApplyBar({
                 onClick={onPreviewNotice}
                 className="apply-cta-btn apply-cta-btn--phone job-detail-mobile-apply-phone border border-gold/40 bg-gradient-to-r from-gold to-gold-dark text-white"
               >
-                <span>電話応募</span>
+                <span>電話質問・応募</span>
               </button>
             ) : (
               <PhoneApplyButton
                 jobId={job.id}
                 phone={job.phone}
-                label="電話応募"
+                label="電話質問・応募"
                 fullWidth
                 size="md"
               />
