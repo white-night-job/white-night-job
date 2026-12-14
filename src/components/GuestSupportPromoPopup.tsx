@@ -11,14 +11,15 @@ import {
 import { useUserSession } from "@/components/UserSessionProvider";
 
 /**
- * 未ログインユーザー向け：診断・相談セクションをページ表示のたびに中央ポップアップで出す。
- * 閉じた履歴による再表示制限はしない（遷移・再読込で再表示）。
+ * 未ログインユーザー向け：トップページを開いたときだけ診断・相談ポップアップを出す。
+ * 閉じた履歴による再表示制限はしない（トップ再アクセス・再読込で再表示）。
  */
 export function GuestSupportPromoPopup() {
   const pathname = usePathname() || "";
   const { isLoggedIn, ready } = useUserSession();
   const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
+  const isTopPage = pathname === "/";
 
   const close = useCallback(() => setOpen(false), []);
 
@@ -31,12 +32,12 @@ export function GuestSupportPromoPopup() {
 
   useEffect(() => {
     if (!ready) return;
-    if (isLoggedIn) {
+    if (isLoggedIn || !isTopPage) {
       setOpen(false);
       return;
     }
     setOpen(true);
-  }, [ready, isLoggedIn, pathname]);
+  }, [ready, isLoggedIn, isTopPage, pathname]);
 
   useEffect(() => {
     if (!open) return;
