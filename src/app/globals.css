@@ -6867,21 +6867,18 @@ body.compare-bar-visible {
 /* Hourly pay emphasis */
 .job-detail-pay-value {
   color: #c45b7a;
-  font-size: 1.2rem;
+  font-size: 1.25rem;
   font-weight: 700;
   letter-spacing: 0.01em;
   line-height: 1.35;
+  white-space: pre-wrap;
 }
 
 .job-detail-pay-label {
-  color: #3f372f;
-  font-size: 0.7rem;
-  font-weight: 600;
-}
-
-.job-detail-pay-card {
-  border-color: rgba(196, 91, 122, 0.22) !important;
-  background: linear-gradient(180deg, #fffdfb 0%, #fff7f4 100%) !important;
+  color: #8a5a6a;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
 }
 
 .job-detail-salary-hero {
@@ -6889,6 +6886,416 @@ body.compare-bar-visible {
   font-size: 1.15rem;
   font-weight: 700;
   letter-spacing: 0.01em;
+}
+
+/* ── Job detail sections: frameless refined layout ── */
+.jd-section {
+  position: relative;
+  min-width: 0;
+  padding: 0.85rem 0.15rem 1rem;
+}
+
+.jd-section + .jd-section {
+  margin-top: 0.15rem;
+}
+
+.jd-section-title {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0 0 0.85rem;
+  padding-bottom: 0.55rem;
+  border-bottom: 1px solid rgba(201, 169, 98, 0.28);
+  font-family: var(--font-serif, ui-serif, Georgia, serif);
+  font-size: 1.2rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #2a2118;
+}
+
+.jd-section-title-mark {
+  color: #b8922e;
+  font-size: 0.85em;
+  line-height: 1;
+}
+
+.jd-section-note {
+  margin: 0.85rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: #7a7166;
+}
+
+/* 店舗情報：アイコン行 + 横並び短項目 */
+.jd-section--store {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 250, 242, 0.9) 0%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  border-radius: 0.35rem;
+  padding-inline: 0.35rem;
+}
+
+.jd-store-compact {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.65rem 0.75rem;
+  margin-bottom: 0.15rem;
+}
+
+.jd-store-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid rgba(201, 169, 98, 0.14);
+  min-width: 0;
+}
+
+.jd-store-item--full {
+  grid-column: 1 / -1;
+}
+
+.jd-store-compact .jd-store-item {
+  border-bottom: 0;
+  padding: 0.35rem 0 0.15rem;
+}
+
+.jd-store-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  flex-shrink: 0;
+  margin-top: 0.05rem;
+  border-radius: 999px;
+  background: linear-gradient(145deg, #fff8e8 0%, #f3e2bf 100%);
+  color: #9a7418;
+}
+
+.jd-store-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.jd-store-label {
+  margin: 0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #9a8b72;
+}
+
+.jd-store-value {
+  margin: 0.2rem 0 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: #2f281f;
+  overflow-wrap: anywhere;
+}
+
+.jd-store-value--pre {
+  white-space: pre-wrap;
+  font-weight: 500;
+}
+
+.jd-store-map-link {
+  display: inline-flex;
+  margin-top: 0.35rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #9a7418;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.jd-store-map-link:hover {
+  color: #7a5a10;
+}
+
+.jd-store-sliders {
+  margin-top: 0.85rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(201, 169, 98, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+}
+
+.jd-store-sliders-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #8b6914;
+}
+
+.jd-slider-label {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #3f372f;
+}
+
+/* 給与形態：時給強調 + 区切り線グリッド */
+.jd-section--pay {
+  background: linear-gradient(
+    165deg,
+    rgba(255, 246, 248, 0.95) 0%,
+    rgba(255, 252, 247, 0.55) 48%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  border-radius: 0.35rem;
+  padding-inline: 0.35rem;
+}
+
+.jd-pay-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+  margin: 0;
+}
+
+.jd-pay-item {
+  min-width: 0;
+  padding: 0.7rem 0.55rem 0.7rem 0;
+  border-bottom: 1px solid rgba(201, 169, 98, 0.16);
+}
+
+.jd-pay-item:nth-child(odd) {
+  padding-right: 0.65rem;
+  border-right: 1px solid rgba(201, 169, 98, 0.12);
+}
+
+.jd-pay-item:nth-child(even) {
+  padding-left: 0.65rem;
+}
+
+.jd-pay-item.is-full {
+  grid-column: 1 / -1;
+  padding-inline: 0;
+  border-right: 0;
+}
+
+.jd-pay-item.is-pay {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 236, 242, 0.7) 0%,
+    rgba(255, 248, 245, 0.35) 100%
+  );
+  margin-inline: -0.2rem;
+  padding-inline: 0.55rem;
+  border-radius: 0.35rem;
+  border-bottom-color: rgba(196, 91, 122, 0.18);
+}
+
+.jd-pay-item-label {
+  margin: 0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #9a8b72;
+}
+
+.jd-pay-item-value {
+  margin: 0.25rem 0 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: #2f281f;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 640px) {
+  .jd-pay-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .jd-pay-item {
+    border-right: 1px solid rgba(201, 169, 98, 0.12);
+    padding-inline: 0.7rem;
+  }
+
+  .jd-pay-item:nth-child(odd),
+  .jd-pay-item:nth-child(even) {
+    padding-inline: 0.7rem;
+  }
+
+  .jd-pay-item:nth-child(3n) {
+    border-right: 0;
+  }
+
+  .jd-pay-item.is-full {
+    grid-column: 1 / -1;
+    border-right: 0;
+    padding-inline: 0;
+  }
+}
+
+@media (min-width: 1024px) {
+  .jd-pay-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .jd-pay-item:nth-child(3n) {
+    border-right: 1px solid rgba(201, 169, 98, 0.12);
+  }
+
+  .jd-pay-item:nth-child(4n) {
+    border-right: 0;
+  }
+}
+
+/* 募集要項：グループ見出し + チップ / リスト */
+.jd-section--req {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 253, 248, 0.85) 0%,
+    rgba(255, 255, 255, 0) 70%
+  );
+  border-radius: 0.35rem;
+  padding-inline: 0.35rem;
+}
+
+.jd-req-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.jd-req-group + .jd-req-other,
+.jd-req-groups + .jd-req-other,
+.jd-req-groups + .jd-req-about,
+.jd-req-other + .jd-req-about {
+  margin-top: 1.1rem;
+  padding-top: 0.95rem;
+  border-top: 1px solid rgba(201, 169, 98, 0.18);
+}
+
+.jd-req-group-title {
+  margin: 0 0 0.55rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #8b6914;
+}
+
+.jd-req-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.jd-req-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.35rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(201, 169, 98, 0.1);
+  color: #3f372f;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.jd-req-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.jd-req-list li {
+  position: relative;
+  padding-left: 0.95rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.5;
+  color: #3f372f;
+}
+
+.jd-req-list li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.55em;
+  width: 0.35rem;
+  height: 0.35rem;
+  border-radius: 999px;
+  background: #c9a962;
+}
+
+.jd-req-about-body {
+  margin: 0;
+  white-space: pre-wrap;
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.75;
+  color: #3f372f;
+}
+
+/* FAQ：区切り線ベースのアコーディオン */
+.jd-section--faq {
+  padding-inline: 0.35rem;
+}
+
+.jd-faq-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.jd-faq-item {
+  border-bottom: 1px solid rgba(201, 169, 98, 0.18);
+}
+
+.jd-faq-item:first-child {
+  border-top: 1px solid rgba(201, 169, 98, 0.18);
+}
+
+.jd-faq-summary {
+  display: flex;
+  min-height: 2.75rem;
+  cursor: pointer;
+  list-style: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.7rem 0.1rem;
+  text-align: left;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #2f281f;
+}
+
+.jd-faq-summary::-webkit-details-marker {
+  display: none;
+}
+
+.jd-faq-answer {
+  margin: 0;
+  padding: 0 0.1rem 0.85rem;
+  white-space: pre-wrap;
+  border-top: 1px dashed rgba(201, 169, 98, 0.22);
+  padding-top: 0.65rem;
+  font-size: 0.875rem;
+  line-height: 1.65;
+  color: #6b6258;
 }
 
 /* Mobile fixed apply bar */

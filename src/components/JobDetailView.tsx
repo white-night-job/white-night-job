@@ -4,6 +4,13 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import {
+  Clock,
+  MapPin,
+  Navigation,
+  Sparkles,
+  Users,
+} from "lucide-react";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { CompareButton } from "@/components/CompareButton";
 import { CompareRelatedShops } from "@/components/CompareRelatedShops";
@@ -41,6 +48,8 @@ import {
 } from "@/lib/susukino-seo";
 import type { Job } from "@/types/job";
 import type { GirlReview } from "@/types/girl-review";
+
+const JD_ICON = { size: 16, strokeWidth: 1.75, "aria-hidden": true as const };
 
 const JOB_DETAIL_TOP_ID = "jd-top";
 const JOB_DETAIL_CONDITIONS_ID = "jd-conditions";
@@ -645,22 +654,46 @@ export function JobDetailView({
 
             <section
               id={JOB_DETAIL_STORE_INFO_ID}
-              className="job-detail-anchor rounded-3xl border border-gold/25 bg-gradient-to-br from-white to-ivory p-3 shadow-[0_8px_28px_rgba(201,169,98,0.12)] sm:p-5"
+              className="job-detail-anchor jd-section jd-section--store"
             >
-              <h2 className="mb-4 flex items-center gap-2 font-serif text-xl font-semibold text-charcoal">
-                <span className="text-gold-dark">◆</span>
+              <h2 className="jd-section-title">
+                <span className="jd-section-title-mark" aria-hidden>
+                  ◆
+                </span>
                 店舗情報
               </h2>
-              <div className="space-y-3">
-                <div className="rounded-2xl border border-gold/20 bg-white px-3 py-3 sm:px-4">
-                  <p className="text-xs font-medium text-muted">営業時間</p>
-                  <p className="mt-1 text-sm font-medium text-charcoal">
-                    {job.businessHours || unsetLabel}
-                  </p>
+              <div className="jd-store-compact">
+                <div className="jd-store-item">
+                  <span className="jd-store-icon">
+                    <Clock {...JD_ICON} />
+                  </span>
+                  <div className="jd-store-body">
+                    <p className="jd-store-label">営業時間</p>
+                    <p className="jd-store-value">
+                      {job.businessHours || unsetLabel}
+                    </p>
+                  </div>
                 </div>
-                {job.address && googleMapUrl && (
-                  <div className="rounded-2xl border border-gold/20 bg-white px-3 py-3 sm:px-4">
-                    <p className="text-xs font-medium text-muted">住所</p>
+                <div className="jd-store-item">
+                  <span className="jd-store-icon">
+                    <Users {...JD_ICON} />
+                  </span>
+                  <div className="jd-store-body">
+                    <p className="jd-store-label">キャスト年齢</p>
+                    <p className="jd-store-value">
+                      {job.ageGroup || unsetLabel}
+                    </p>
+                  </div>
+                </div>
+              </div>
+              {job.address && googleMapUrl ? (
+                <div className="jd-store-item jd-store-item--full">
+                  <span className="jd-store-icon">
+                    <MapPin {...JD_ICON} />
+                  </span>
+                  <div className="jd-store-body">
+                    <p className="jd-store-label">住所</p>
+                    <p className="jd-store-value">{job.address}</p>
                     {preview ? (
                       <button
                         type="button"
@@ -669,95 +702,94 @@ export function JobDetailView({
                             "プレビュー中のため、地図への移動はできません。",
                           )
                         }
-                        className="mt-1 flex min-h-11 w-full flex-col justify-center rounded-xl border border-gold/25 bg-ivory px-3 py-2 text-left text-sm font-medium text-charcoal sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+                        className="jd-store-map-link"
                       >
-                        <span>{job.address}</span>
-                        <span className="mt-1 shrink-0 font-semibold text-gold-dark sm:mt-0">
-                          Googleマップで見る →
-                        </span>
+                        Googleマップで見る →
                       </button>
                     ) : (
                       <a
                         href={googleMapUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="mt-1 flex min-h-11 flex-col justify-center rounded-xl border border-gold/25 bg-ivory px-3 py-2 text-sm font-medium text-charcoal transition hover:border-gold hover:bg-gold-light/20 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+                        className="jd-store-map-link"
                       >
-                        <span>{job.address}</span>
-                        <span className="mt-1 shrink-0 font-semibold text-gold-dark sm:mt-0">
-                          Googleマップで見る →
-                        </span>
+                        Googleマップで見る →
                       </a>
                     )}
                   </div>
-                )}
-                {job.access && (
-                  <div className="rounded-2xl border border-gold/20 bg-white px-3 py-3 sm:px-4">
-                    <p className="text-xs font-medium text-muted">アクセス</p>
-                    <p className="mt-1 whitespace-pre-wrap text-sm font-medium text-charcoal">
+                </div>
+              ) : null}
+              {job.access ? (
+                <div className="jd-store-item jd-store-item--full">
+                  <span className="jd-store-icon">
+                    <Navigation {...JD_ICON} />
+                  </span>
+                  <div className="jd-store-body">
+                    <p className="jd-store-label">アクセス</p>
+                    <p className="jd-store-value jd-store-value--pre">
                       {job.access}
                     </p>
                   </div>
-                )}
-                <div className="rounded-2xl border border-gold/20 bg-white px-3 py-3 sm:px-4">
-                  <p className="text-xs font-medium text-muted">キャスト年齢</p>
-                  <p className="mt-1 text-sm font-medium text-charcoal">
-                    {job.ageGroup || unsetLabel}
-                  </p>
                 </div>
-              </div>
-              <div className="mt-5 space-y-5 rounded-2xl border border-gold/20 bg-white p-3 sm:p-4">
-                {sliderItems.map((item) => {
-                  const level = item.level;
-                  const hasLevel = typeof level === "number" && level >= 1;
-                  const markerPosition = hasLevel
-                    ? `${((level - 1) / 4) * 100}%`
-                    : "50%";
+              ) : null}
+              {sliderItems.length > 0 ? (
+                <div className="jd-store-sliders">
+                  <p className="jd-store-sliders-heading">
+                    <Sparkles {...JD_ICON} />
+                    お店の雰囲気
+                  </p>
+                  {sliderItems.map((item) => {
+                    const level = item.level;
+                    const hasLevel = typeof level === "number" && level >= 1;
+                    const markerPosition = hasLevel
+                      ? `${((level - 1) / 4) * 100}%`
+                      : "50%";
 
-                  return (
-                    <div key={item.label}>
-                      <p className="text-sm font-semibold text-charcoal">
-                        {item.label}
-                      </p>
-                      <div className="relative mt-4 h-8">
-                        <div className="absolute left-0 right-0 top-1/2 h-2 -translate-y-1/2 rounded-full bg-zinc-300">
-                          <span className="absolute left-1/4 top-0 h-full w-px bg-white/70" />
-                          <span className="absolute left-1/2 top-0 h-full w-px bg-white/70" />
-                          <span className="absolute left-3/4 top-0 h-full w-px bg-white/70" />
+                    return (
+                      <div key={item.label} className="jd-slider-row">
+                        <p className="jd-slider-label">{item.label}</p>
+                        <div className="relative mt-3 h-7">
+                          <div className="absolute left-0 right-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-gold/20">
+                            <span className="absolute left-1/4 top-0 h-full w-px bg-white/80" />
+                            <span className="absolute left-1/2 top-0 h-full w-px bg-white/80" />
+                            <span className="absolute left-3/4 top-0 h-full w-px bg-white/80" />
+                          </div>
+                          {hasLevel ? (
+                            <span
+                              className="absolute top-1/2 flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-gradient-to-br from-gold-light to-gold text-sm text-white shadow-[0_0_14px_rgba(201,169,98,0.4)]"
+                              style={{ left: markerPosition }}
+                            >
+                              ★
+                            </span>
+                          ) : (
+                            <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-xs font-medium text-muted">
+                              {unsetLabel}
+                            </span>
+                          )}
                         </div>
-                        {hasLevel ? (
-                          <span
-                            className="absolute top-1/2 flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-gradient-to-br from-gold-light to-gold text-base text-white shadow-[0_0_18px_rgba(201,169,98,0.45)]"
-                            style={{ left: markerPosition }}
-                          >
-                            ★
-                          </span>
-                        ) : (
-                          <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-xs font-medium text-muted">
-                            {unsetLabel}
-                          </span>
-                        )}
+                        <div className="mt-1 flex justify-between text-xs font-medium text-muted">
+                          <span>{item.leftLabel}</span>
+                          <span>{item.rightLabel}</span>
+                        </div>
                       </div>
-                      <div className="mt-1 flex justify-between text-sm font-semibold text-muted">
-                        <span>{item.leftLabel}</span>
-                        <span>{item.rightLabel}</span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+                    );
+                  })}
+                </div>
+              ) : null}
             </section>
 
             {conditionRows.length > 0 ? (
               <section
                 id={JOB_DETAIL_CONDITIONS_ID}
-                className="job-detail-anchor rounded-3xl border border-gold/25 bg-gradient-to-br from-white to-ivory p-3 shadow-[0_8px_28px_rgba(201,169,98,0.12)] sm:p-4"
+                className="job-detail-anchor jd-section jd-section--pay"
               >
-                <h2 className="mb-2.5 flex items-center gap-2 font-serif text-xl font-semibold text-charcoal sm:mb-3">
-                  <span className="text-gold-dark">◆</span>
+                <h2 className="jd-section-title">
+                  <span className="jd-section-title-mark" aria-hidden>
+                    ◆
+                  </span>
                   給与形態
                 </h2>
-                <dl className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 sm:gap-2 lg:grid-cols-4">
+                <dl className="jd-pay-grid">
                   {conditionRows.map((row) => {
                     const fullWidth =
                       row.label === "各種バック" ||
@@ -766,25 +798,21 @@ export function JobDetailView({
                     return (
                       <div
                         key={`${row.label}:${row.value}`}
-                        className={`rounded-xl border border-gold/15 bg-white px-2.5 py-2 ${
-                          fullWidth
-                            ? "col-span-2 sm:col-span-3 lg:col-span-4"
-                            : ""
-                        } ${isPay ? "job-detail-pay-card" : ""}`}
+                        className={`jd-pay-item${fullWidth ? " is-full" : ""}${isPay ? " is-pay" : ""}`}
                       >
                         <dt
-                          className={`text-[10px] font-medium leading-tight sm:text-[11px] ${
-                            isPay ? "job-detail-pay-label" : "text-muted"
-                          }`}
+                          className={
+                            isPay ? "job-detail-pay-label" : "jd-pay-item-label"
+                          }
                         >
                           {row.label}
                         </dt>
                         <dd
-                          className={`mt-0.5 whitespace-pre-wrap leading-snug ${
+                          className={
                             isPay
                               ? "job-detail-pay-value"
-                              : "text-[13px] font-semibold text-charcoal sm:text-sm"
-                          }`}
+                              : "jd-pay-item-value"
+                          }
                         >
                           {row.value}
                         </dd>
@@ -793,7 +821,7 @@ export function JobDetailView({
                   })}
                 </dl>
                 {susukinoGirlsBarBackLink && !preview ? (
-                  <p className="mt-3 text-sm leading-relaxed text-muted">
+                  <p className="jd-section-note">
                     時給や待遇をほかの店舗とも比べたい場合は、
                     <Link
                       href={susukinoGirlsBarBackLink.href}
@@ -866,61 +894,48 @@ export function JobDetailView({
                   </div>
                 ) : null}
                 {hasRequirementsSection ? (
-                  <div id={JOB_DETAIL_FEATURES_ID} className="job-detail-anchor space-y-4">
-                    {benefitGroups.length > 0 && (
-                      <section className="space-y-4">
-                        <h2 className="text-base font-semibold text-charcoal">
-                          待遇
-                        </h2>
+                  <div
+                    id={JOB_DETAIL_FEATURES_ID}
+                    className="job-detail-anchor jd-section jd-section--req"
+                  >
+                    <h2 className="jd-section-title">
+                      <span className="jd-section-title-mark" aria-hidden>
+                        ◆
+                      </span>
+                      募集要項
+                    </h2>
+                    {benefitGroups.length > 0 ? (
+                      <div className="jd-req-groups">
                         {benefitGroups.map((group) => (
-                          <div
-                            key={group.title}
-                            className="rounded-2xl border border-gold/20 bg-ivory p-4"
-                          >
-                            <h3 className="mb-3 text-sm font-semibold text-gold-dark">
-                              {group.title}
-                            </h3>
-                            <ul className="flex flex-wrap gap-2">
+                          <div key={group.title} className="jd-req-group">
+                            <h3 className="jd-req-group-title">{group.title}</h3>
+                            <ul className="jd-req-chips">
                               {group.items.map((benefit) => (
-                                <li
-                                  key={benefit}
-                                  className="rounded-full border border-gold/30 bg-white px-3 py-1.5 text-sm text-charcoal"
-                                >
+                                <li key={benefit} className="jd-req-chip">
                                   {benefit}
                                 </li>
                               ))}
                             </ul>
                           </div>
                         ))}
-                      </section>
-                    )}
-                    {otherBenefits.length > 0 && (
-                      <section className="rounded-2xl border border-gold/20 bg-ivory p-4">
-                        <h2 className="mb-3 text-base font-semibold text-charcoal">
-                          その他待遇
-                        </h2>
-                        <ul className="space-y-2">
+                      </div>
+                    ) : null}
+                    {otherBenefits.length > 0 ? (
+                      <div className="jd-req-other">
+                        <h3 className="jd-req-group-title">その他待遇</h3>
+                        <ul className="jd-req-list">
                           {otherBenefits.map((benefit) => (
-                            <li
-                              key={benefit}
-                              className="rounded-xl border border-gold/20 bg-white px-3 py-2 text-sm text-charcoal"
-                            >
-                              {benefit}
-                            </li>
+                            <li key={benefit}>{benefit}</li>
                           ))}
                         </ul>
-                      </section>
-                    )}
-                    {job.descriptionText && (
-                      <section className="rounded-2xl border border-gold/20 bg-ivory p-4">
-                        <h2 className="mb-3 text-base font-semibold text-charcoal">
-                          どんなお店？
-                        </h2>
-                        <p className="whitespace-pre-wrap text-sm leading-relaxed text-charcoal sm:text-base">
-                          {job.descriptionText}
-                        </p>
-                      </section>
-                    )}
+                      </div>
+                    ) : null}
+                    {job.descriptionText ? (
+                      <div className="jd-req-about">
+                        <h3 className="jd-req-group-title">どんなお店？</h3>
+                        <p className="jd-req-about-body">{job.descriptionText}</p>
+                      </div>
+                    ) : null}
                   </div>
                 ) : null}
               </>
