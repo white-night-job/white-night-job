@@ -5858,6 +5858,104 @@
   color: rgba(255, 255, 255, 0.62);
 }
 
+/* 未ログイン向け：診断・相談ポップアップ */
+.guest-support-promo-root {
+  position: fixed;
+  inset: 0;
+  z-index: 210;
+}
+
+.guest-support-promo-backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: rgba(0, 0, 0, 0.58);
+  cursor: pointer;
+}
+
+.guest-support-promo-viewport {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-height: 100%;
+  max-height: 100dvh;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem;
+  pointer-events: none;
+  box-sizing: border-box;
+}
+
+.guest-support-promo-dialog {
+  position: relative;
+  width: min(100%, 36rem);
+  max-height: min(92dvh, 52rem);
+  display: flex;
+  flex-direction: column;
+  border-radius: 1rem;
+  overflow: hidden;
+  box-shadow: 0 22px 56px rgba(0, 0, 0, 0.38);
+  pointer-events: auto;
+  box-sizing: border-box;
+}
+
+.guest-support-promo-close {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.35rem;
+  height: 2.35rem;
+  border: 1px solid rgba(201, 169, 98, 0.45);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.95);
+  color: #3f372f;
+  font-size: 1.45rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(42, 31, 18, 0.12);
+}
+
+.guest-support-promo-close:hover {
+  background: #ffffff;
+  border-color: rgba(201, 169, 98, 0.7);
+}
+
+.guest-support-promo-scroll {
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+.tc-section--popup {
+  padding: 1.15rem 0.55rem 1.2rem;
+  border-radius: 0;
+}
+
+.tc-section--popup .tc-inner {
+  max-width: 100%;
+}
+
+@media (min-width: 640px) {
+  .guest-support-promo-viewport {
+    padding: 1rem;
+  }
+
+  .guest-support-promo-dialog {
+    width: min(100%, 40rem);
+  }
+
+  .tc-section--popup {
+    padding: 1.35rem 0.9rem 1.45rem;
+  }
+}
+
 .member-gate-page,
 .member-feature-page {
   display: flex;

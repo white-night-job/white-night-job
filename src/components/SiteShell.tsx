@@ -5,6 +5,7 @@ import { useEffect, type ReactNode } from "react";
 import { ChatBot } from "@/components/ChatBot";
 import { CompareProvider } from "@/components/CompareProvider";
 import { Footer } from "@/components/Footer";
+import { GuestSupportPromoPopup } from "@/components/GuestSupportPromoPopup";
 import { Header } from "@/components/Header";
 import { SiteVisitTracker } from "@/components/SiteVisitTracker";
 import { UniqueVisitorTracker } from "@/components/UniqueVisitorTracker";
@@ -48,6 +49,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
       <main className="min-w-0 flex-1">{children}</main>
       <Footer />
       <ChatBot />
+      <GuestSupportPromoPopup />
     </CompareProvider>
   );
 }

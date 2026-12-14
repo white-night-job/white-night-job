@@ -240,16 +240,16 @@ function CareCard({ variant, wide = false, ribbon, title, sub, badges, art, onCl
   );
 }
 
-/**
- * CTAs between hero search and the feature intro band.
- * Reuses existing diagnosis / AI consultation entry points.
- */
-export function TopSearchFollowCtas() {
+export type SupportCareGate = "ai" | "diagnosis" | "salesStyle" | null;
+
+export function useSupportCarePromo(options?: { onBeforeAction?: () => void }) {
   const router = useRouter();
   const { isLoggedIn, ready } = useUserSession();
-  const [gate, setGate] = useState<"ai" | "diagnosis" | "salesStyle" | null>(null);
+  const [gate, setGate] = useState<SupportCareGate>(null);
+  const onBeforeAction = options?.onBeforeAction;
 
   function handleDiagnosis() {
+    onBeforeAction?.();
     if (!ready) return;
     if (isLoggedIn) {
       router.push(MEMBER_PATHS.diagnosis);
@@ -259,6 +259,7 @@ export function TopSearchFollowCtas() {
   }
 
   function handleSalesStyleDiagnosis() {
+    onBeforeAction?.();
     if (!ready) return;
     if (isLoggedIn) {
       router.push(MEMBER_PATHS.salesStyleDiagnosis);
@@ -268,6 +269,7 @@ export function TopSearchFollowCtas() {
   }
 
   function handleAiChat() {
+    onBeforeAction?.();
     if (!ready) return;
     if (isLoggedIn) {
       openChatBot();
@@ -276,15 +278,40 @@ export function TopSearchFollowCtas() {
     setGate("ai");
   }
 
+  return {
+    gate,
+    setGate,
+    handleDiagnosis,
+    handleSalesStyleDiagnosis,
+    handleAiChat,
+  };
+}
+
+type SupportCarePromoViewProps = {
+  headingId?: string;
+  className?: string;
+  handleAiChat: () => void;
+  handleDiagnosis: () => void;
+  handleSalesStyleDiagnosis: () => void;
+};
+
+/** 既存トップと同じ診断・相談カード一式（見た目・文言はそのまま） */
+export function SupportCarePromoView({
+  headingId = "tc-heading",
+  className = "tc-section",
+  handleAiChat,
+  handleDiagnosis,
+  handleSalesStyleDiagnosis,
+}: SupportCarePromoViewProps) {
   return (
-    <section className="tc-section" aria-labelledby="tc-heading">
+    <section className={className} aria-labelledby={headingId}>
       <PetalLayer />
       <div className="tc-inner">
         <div className="tc-head">
           <p className="tc-eyebrow font-serif">SUPPORT</p>
           <div className="tc-heading-row">
             <span className="tc-heading-line" aria-hidden />
-            <h2 id="tc-heading" className="tc-heading font-serif">
+            <h2 id={headingId} className="tc-heading font-serif">
               迷ったら、まずは無料で診断・相談
             </h2>
             <span className="tc-heading-line" aria-hidden />
@@ -321,10 +348,22 @@ export function TopSearchFollowCtas() {
           />
         </div>
       </div>
+    </section>
+  );
+}
 
+export function SupportCareMemberGates({
+  gate,
+  onClose,
+}: {
+  gate: SupportCareGate;
+  onClose: () => void;
+}) {
+  return (
+    <>
       <MemberGateModal
         open={gate === "ai"}
-        onClose={() => setGate(null)}
+        onClose={onClose}
         title="AI相談はLINEログイン後に利用できます"
         description="LINEログインすると、相談履歴を保存しながらAIへ相談できます。"
         redirectPath={MEMBER_PATHS.consultation}
@@ -332,7 +371,7 @@ export function TopSearchFollowCtas() {
       />
       <MemberGateModal
         open={gate === "diagnosis"}
-        onClose={() => setGate(null)}
+        onClose={onClose}
         title="職種診断はLINEログイン後に利用できます"
         description="診断結果を保存して、あなたに合う職種や求人をいつでも確認できます。"
         redirectPath={MEMBER_PATHS.diagnosis}
@@ -340,12 +379,32 @@ export function TopSearchFollowCtas() {
       />
       <MemberGateModal
         open={gate === "salesStyle"}
-        onClose={() => setGate(null)}
+        onClose={onClose}
         title="営業スタイル診断はLINEログイン後に利用できます"
         description="診断結果を保存して、マイページでいつでも確認できます。"
         redirectPath={MEMBER_PATHS.salesStyleDiagnosis}
         action="diagnosis"
       />
-    </section>
+    </>
+  );
+}
+
+/**
+ * CTAs between hero search and the feature intro band.
+ * Reuses existing diagnosis / AI consultation entry points.
+ */
+export function TopSearchFollowCtas() {
+  const { gate, setGate, handleAiChat, handleDiagnosis, handleSalesStyleDiagnosis } =
+    useSupportCarePromo();
+
+  return (
+    <>
+      <SupportCarePromoView
+        handleAiChat={handleAiChat}
+        handleDiagnosis={handleDiagnosis}
+        handleSalesStyleDiagnosis={handleSalesStyleDiagnosis}
+      />
+      <SupportCareMemberGates gate={gate} onClose={() => setGate(null)} />
+    </>
   );
 }
