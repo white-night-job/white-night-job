@@ -6653,17 +6653,11 @@ body.compare-bar-visible {
   position: sticky;
   top: 3.5rem;
   z-index: 45;
-  margin: 0 -1.25rem;
+  margin: 0;
   border-bottom: 1px solid rgba(201, 169, 98, 0.28);
   background: rgba(255, 252, 247, 0.94);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-}
-
-@media (min-width: 640px) {
-  .job-detail-section-nav {
-    margin: 0 -2rem;
-  }
 }
 
 .job-detail-section-nav-inner {
@@ -6673,7 +6667,13 @@ body.compare-bar-visible {
   overscroll-behavior-x: contain;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
-  padding: 0 0.75rem;
+  padding: 0 0.5rem;
+}
+
+@media (min-width: 640px) {
+  .job-detail-section-nav-inner {
+    padding: 0 1rem;
+  }
 }
 
 .job-detail-section-nav-inner::-webkit-scrollbar {
@@ -6707,7 +6707,7 @@ body.compare-bar-visible {
 /* おすすめPoint：左上の手描き雲見出し + 中央の紹介文（カードなし） */
 .job-recommend-point {
   position: relative;
-  margin: 0.35rem 0 0.55rem;
+  margin: 0.15rem 0 0.3rem;
   padding: 0;
   background: transparent;
   border: 0;
@@ -6720,8 +6720,8 @@ body.compare-bar-visible {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 8.6rem;
-  height: 3.35rem;
+  width: 10.4rem;
+  height: 2.55rem;
   margin: 0;
 }
 
@@ -6730,17 +6730,16 @@ body.compare-bar-visible {
   inset: 0;
   width: 100%;
   height: 100%;
-  overflow: visible;
+  overflow: hidden;
+  pointer-events: none;
 }
 
-.job-recommend-point-cloud-fill {
-  fill: #fff4ec;
-}
+/* fill は SVG の gradient（jobRecommendCloudGrad）を使用 */
 
 .job-recommend-point-cloud-stroke {
   fill: none;
-  stroke: #d4a574;
-  stroke-width: 1.35;
+  stroke: #e6b422;
+  stroke-width: 1.55;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -6750,45 +6749,45 @@ body.compare-bar-visible {
   z-index: 1;
   display: block;
   margin: 0;
-  /* 吹き出し先端を避け、雲本体の中央に文字を置く */
-  padding: 0 0.55rem 0.55rem;
-  font-size: 0.64rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  line-height: 1.15;
-  color: #b08a3e;
+  padding: 0.05rem 0.7rem 0;
+  font-size: 0.86rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  line-height: 1.1;
+  color: #9a6410;
   text-align: center;
   white-space: nowrap;
-  max-width: 7.4rem;
-  overflow: hidden;
-  text-overflow: clip;
+  max-width: none;
+  overflow: visible;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
 }
 
 .job-recommend-point-content {
-  margin-top: 0.15rem;
-  padding: 0 0.5rem;
+  margin-top: 0.05rem;
+  padding: 0;
   text-align: center;
 }
 
 .job-recommend-point-rule {
-  width: min(58%, 12rem);
+  width: min(70%, 14rem);
   height: 1px;
-  margin: 0.35rem auto;
+  margin: 0.2rem auto;
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(201, 169, 98, 0.42) 14%,
-    rgba(201, 169, 98, 0.42) 86%,
+    rgba(230, 180, 34, 0.55) 12%,
+    rgba(255, 160, 190, 0.55) 50%,
+    rgba(230, 180, 34, 0.55) 88%,
     transparent 100%
   );
 }
 
 .job-recommend-point-body {
   margin: 0;
-  padding: 0 0.35rem;
+  padding: 0;
   font-size: 0.94rem;
   font-weight: 600;
-  line-height: 1.6;
+  line-height: 1.55;
   letter-spacing: 0.01em;
   color: #3f372f;
   white-space: pre-wrap;
@@ -6798,27 +6797,70 @@ body.compare-bar-visible {
 
 @media (min-width: 640px) {
   .job-recommend-point {
-    margin: 0.4rem 0 0.65rem;
+    margin: 0.2rem 0 0.4rem;
   }
 
   .job-recommend-point-cloud {
-    width: 9.1rem;
-    height: 3.5rem;
+    width: 11.4rem;
+    height: 2.75rem;
   }
 
   .job-recommend-point-title {
-    font-size: 0.7rem;
-    max-width: 7.9rem;
-    padding-bottom: 0.6rem;
+    font-size: 0.95rem;
+    padding: 0.05rem 0.85rem 0;
   }
 
   .job-recommend-point-body {
     font-size: 1rem;
-    line-height: 1.65;
+    line-height: 1.6;
   }
 
   .job-recommend-point-rule {
-    width: min(52%, 13.5rem);
+    width: min(58%, 15rem);
+    margin: 0.25rem auto;
+  }
+}
+
+/* Mobile: 画面横幅を最大化（外側8px、内側の重複余白を抑制） */
+.job-detail-shell--mobile-wide {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.job-detail-pad {
+  padding-inline: 0.5rem;
+  box-sizing: border-box;
+}
+
+@media (max-width: 639px) {
+  .job-detail-shell--mobile-wide {
+    padding-inline: 0.5rem;
+    overflow-x: clip;
+  }
+
+  .job-detail-shell--mobile-wide .job-detail-main {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .job-detail-shell--mobile-wide .job-detail-pad {
+    padding-inline: 0.5rem;
+  }
+
+  .job-detail-shell--mobile-wide .job-detail-section-nav {
+    margin-inline: 0;
+  }
+}
+
+@media (min-width: 640px) {
+  .job-detail-pad {
+    padding-inline: 1.25rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .job-detail-pad {
+    padding-inline: 1.5rem;
   }
 }
 

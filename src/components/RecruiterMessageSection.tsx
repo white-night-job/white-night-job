@@ -9,7 +9,7 @@ export function RecruiterMessageSection({ job }: RecruiterMessageSectionProps) {
   if (!hasRecruiterContent(job)) return null;
 
   return (
-    <section className="rounded-2xl border border-gold/25 bg-gradient-to-br from-charcoal via-[#1f1a12] to-[#2d2618] p-5 shadow-gold sm:p-6">
+    <section className="rounded-2xl border border-gold/25 bg-gradient-to-br from-charcoal via-[#1f1a12] to-[#2d2618] p-3 shadow-gold sm:p-6">
       <h2 className="mb-5 font-serif text-lg font-semibold text-gold-light sm:text-xl">
         採用担当からのメッセージ
       </h2>

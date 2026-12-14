@@ -8,7 +8,7 @@ export function JobFaqSection({ job }: { job: Job }) {
   if (faqs.length === 0) return null;
 
   return (
-    <section className="rounded-3xl border border-gold/25 bg-gradient-to-br from-white to-ivory p-4 shadow-[0_8px_28px_rgba(201,169,98,0.12)] sm:p-5">
+    <section className="rounded-3xl border border-gold/25 bg-gradient-to-br from-white to-ivory p-3 shadow-[0_8px_28px_rgba(201,169,98,0.12)] sm:p-5">
       <h2 className="mb-3 flex items-center gap-2 font-serif text-xl font-semibold text-charcoal">
         <span className="text-gold-dark">◆</span>
         よくある質問

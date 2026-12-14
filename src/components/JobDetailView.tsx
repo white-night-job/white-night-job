@@ -460,7 +460,7 @@ export function JobDetailView({
   });
 
   return (
-    <div className="job-detail-shell job-detail-shell--mobile-apply mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-8">
+    <div className="job-detail-shell job-detail-shell--mobile-apply job-detail-shell--mobile-wide mx-auto max-w-3xl px-2 py-6 sm:px-6 sm:py-8">
       {previewNotice && (
         <div className="fixed left-1/2 top-20 z-[120] w-[min(92vw,24rem)] -translate-x-1/2 rounded-2xl border border-gold/40 bg-charcoal px-4 py-3 text-center text-sm font-medium text-white shadow-2xl">
           {previewNotice}
@@ -540,7 +540,7 @@ export function JobDetailView({
           />
           <div
             id={JOB_DETAIL_TOP_ID}
-            className="job-detail-anchor border-b border-gold/20 px-5 py-4 sm:px-8 sm:py-5"
+            className="job-detail-anchor job-detail-pad border-b border-gold/20 py-4 sm:py-5"
           >
             <h1 className="sr-only">
               {isSusukinoGirlsBar
@@ -553,49 +553,59 @@ export function JobDetailView({
                 <div className="job-recommend-point-cloud">
                   <svg
                     className="job-recommend-point-cloud-svg"
-                    viewBox="0 0 170 78"
+                    viewBox="0 0 152 34"
                     fill="none"
                     xmlns="http://www.w3.org/2000/svg"
+                    preserveAspectRatio="none"
                     aria-hidden
                   >
+                    <defs>
+                      <linearGradient
+                        id="jobRecommendCloudGrad"
+                        x1="8"
+                        y1="2"
+                        x2="144"
+                        y2="32"
+                        gradientUnits="userSpaceOnUse"
+                      >
+                        <stop offset="0%" stopColor="#FFE9A3" />
+                        <stop offset="48%" stopColor="#FFE3EF" />
+                        <stop offset="100%" stopColor="#FFD0E5" />
+                      </linearGradient>
+                    </defs>
                     <path
-                      d="M42 54
-                        C32 54 24 47 24 38
-                        C24 30 30 24 38 23
-                        C40 14 48 8 58 8
-                        C64 8 69 10 73 14
-                        C77 8 84 5 92 5
-                        C103 5 112 13 114 23
-                        C117 21 121 20 125 20
-                        C136 20 145 28 145 38
-                        C145 40 145 41 144 43
-                        C151 45 156 50 156 57
-                        C156 65 149 71 140 71
-                        H70
-                        C70 71 66 76 60 77
-                        C63 73 64 69 63 66
-                        H55
-                        C47 66 42 61 42 54 Z"
+                      d="M7 23.5
+                        C2.5 23.5 1 18.8 3.2 15.6
+                        C1.1 12.2 4.2 7.8 9.5 7.4
+                        C11.4 3.2 17.2 0.8 24.2 1.1
+                        C28.4 0.1 34.2 0.4 39.2 2.6
+                        C44.1 0.4 51.6 0.2 57.8 2.2
+                        C63.6 0.3 71.4 0.7 77.6 3.4
+                        C83.5 1.3 92.2 1.8 98.4 5.4
+                        C105.2 4.2 113.4 6.8 116.6 12.2
+                        C122.4 12.6 127.6 16.6 126.8 21.8
+                        C130.8 24.2 131.8 29.2 128.2 31.6
+                        C126.2 33.2 122.6 33.8 118.8 33.8
+                        H20.2
+                        C13.4 33.8 8.2 29.6 7 23.5 Z"
                       className="job-recommend-point-cloud-fill"
+                      fill="url(#jobRecommendCloudGrad)"
                     />
                     <path
-                      d="M42 54
-                        C32 54 24 47 24 38
-                        C24 30 30 24 38 23
-                        C40 14 48 8 58 8
-                        C64 8 69 10 73 14
-                        C77 8 84 5 92 5
-                        C103 5 112 13 114 23
-                        C117 21 121 20 125 20
-                        C136 20 145 28 145 38
-                        C145 40 145 41 144 43
-                        C151 45 156 50 156 57
-                        C156 65 149 71 140 71
-                        H70
-                        C70 71 66 76 60 77
-                        C63 73 64 69 63 66
-                        H55
-                        C47 66 42 61 42 54 Z"
+                      d="M7 23.5
+                        C2.5 23.5 1 18.8 3.2 15.6
+                        C1.1 12.2 4.2 7.8 9.5 7.4
+                        C11.4 3.2 17.2 0.8 24.2 1.1
+                        C28.4 0.1 34.2 0.4 39.2 2.6
+                        C44.1 0.4 51.6 0.2 57.8 2.2
+                        C63.6 0.3 71.4 0.7 77.6 3.4
+                        C83.5 1.3 92.2 1.8 98.4 5.4
+                        C105.2 4.2 113.4 6.8 116.6 12.2
+                        C122.4 12.6 127.6 16.6 126.8 21.8
+                        C130.8 24.2 131.8 29.2 128.2 31.6
+                        C126.2 33.2 122.6 33.8 118.8 33.8
+                        H20.2
+                        C13.4 33.8 8.2 29.6 7 23.5 Z"
                       className="job-recommend-point-cloud-stroke"
                     />
                   </svg>
@@ -625,7 +635,7 @@ export function JobDetailView({
               </div>
             )}
           </div>
-          <div className="space-y-6 px-5 py-6 sm:px-8">
+          <div className="job-detail-pad space-y-6 py-6">
             {isSusukinoGirlsBar && workHoursText ? (
               <p className="text-sm leading-relaxed text-muted">
                 <span className="font-medium text-charcoal">勤務時間：</span>
@@ -714,21 +724,21 @@ export function JobDetailView({
 
             <section
               id={JOB_DETAIL_STORE_INFO_ID}
-              className="job-detail-anchor rounded-3xl border border-gold/25 bg-gradient-to-br from-white to-ivory p-5 shadow-[0_8px_28px_rgba(201,169,98,0.12)]"
+              className="job-detail-anchor rounded-3xl border border-gold/25 bg-gradient-to-br from-white to-ivory p-3 shadow-[0_8px_28px_rgba(201,169,98,0.12)] sm:p-5"
             >
               <h2 className="mb-4 flex items-center gap-2 font-serif text-xl font-semibold text-charcoal">
                 <span className="text-gold-dark">◆</span>
                 店舗情報
               </h2>
               <div className="space-y-3">
-                <div className="rounded-2xl border border-gold/20 bg-white px-4 py-3">
+                <div className="rounded-2xl border border-gold/20 bg-white px-3 py-3 sm:px-4">
                   <p className="text-xs font-medium text-muted">営業時間</p>
                   <p className="mt-1 text-sm font-medium text-charcoal">
                     {job.businessHours || unsetLabel}
                   </p>
                 </div>
                 {job.address && googleMapUrl && (
-                  <div className="rounded-2xl border border-gold/20 bg-white px-4 py-3">
+                  <div className="rounded-2xl border border-gold/20 bg-white px-3 py-3 sm:px-4">
                     <p className="text-xs font-medium text-muted">住所</p>
                     {preview ? (
                       <button
@@ -761,21 +771,21 @@ export function JobDetailView({
                   </div>
                 )}
                 {job.access && (
-                  <div className="rounded-2xl border border-gold/20 bg-white px-4 py-3">
+                  <div className="rounded-2xl border border-gold/20 bg-white px-3 py-3 sm:px-4">
                     <p className="text-xs font-medium text-muted">アクセス</p>
                     <p className="mt-1 whitespace-pre-wrap text-sm font-medium text-charcoal">
                       {job.access}
                     </p>
                   </div>
                 )}
-                <div className="rounded-2xl border border-gold/20 bg-white px-4 py-3">
+                <div className="rounded-2xl border border-gold/20 bg-white px-3 py-3 sm:px-4">
                   <p className="text-xs font-medium text-muted">キャスト年齢</p>
                   <p className="mt-1 text-sm font-medium text-charcoal">
                     {job.ageGroup || unsetLabel}
                   </p>
                 </div>
               </div>
-              <div className="mt-5 space-y-5 rounded-2xl border border-gold/20 bg-white p-4">
+              <div className="mt-5 space-y-5 rounded-2xl border border-gold/20 bg-white p-3 sm:p-4">
                 {sliderItems.map((item) => {
                   const level = item.level;
                   const hasLevel = typeof level === "number" && level >= 1;
@@ -828,7 +838,7 @@ export function JobDetailView({
               <>
                 <RecruiterMessageSection job={job} />
                 {socialLinks.length > 0 && (
-                  <section className="rounded-2xl border border-gold/20 bg-gradient-to-br from-ivory to-white p-5">
+                  <section className="rounded-2xl border border-gold/20 bg-gradient-to-br from-ivory to-white p-3 sm:p-5">
                     <h2 className="mb-3 text-base font-semibold text-charcoal">
                       公式SNS
                     </h2>

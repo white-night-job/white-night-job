@@ -107,7 +107,7 @@ export function GirlReviewsJumpCard({
 
   return (
     <aside
-      className="mt-4 rounded-xl border border-gold/30 bg-gradient-to-br from-white via-ivory to-champagne/50 px-3.5 py-3.5 shadow-[0_4px_16px_rgba(201,169,98,0.12)] sm:px-4 sm:py-4"
+      className="mt-4 rounded-xl border border-gold/30 bg-gradient-to-br from-white via-ivory to-champagne/50 px-3 py-3 shadow-[0_4px_16px_rgba(201,169,98,0.12)] sm:px-4 sm:py-4"
       aria-label="女の子の口コミの概要"
     >
       <p className="text-sm font-bold tracking-wide text-charcoal sm:text-base">
@@ -167,7 +167,7 @@ export function GirlReviewsSection({ reviews }: GirlReviewsSectionProps) {
   return (
     <section
       id={GIRL_REVIEWS_SECTION_ID}
-      className="scroll-mt-24 rounded-2xl border border-gold/20 bg-ivory p-4 sm:p-5"
+      className="scroll-mt-24 rounded-2xl border border-gold/20 bg-ivory p-3 sm:p-5"
     >
       <h2 className="mb-4 text-base font-semibold text-charcoal">
         女の子の口コミ
