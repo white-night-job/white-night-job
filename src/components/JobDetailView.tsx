@@ -20,6 +20,7 @@ import { JobHeroImage } from "@/components/JobHeroImage";
 import { LineApplyButton, PhoneApplyButton } from "@/components/LineApplyButton";
 import { SafetyBadge } from "@/components/SafetyBadge";
 import { getBenefitCategoryGroups } from "@/data/benefits";
+import { buildJobCardConditions } from "@/lib/job-card-conditions";
 import {
   buildJobConditionRows,
 } from "@/lib/job-conditions";
@@ -50,6 +51,53 @@ const JOB_DETAIL_FAQ_ID = "jd-faq";
 
 function isHourlyPayLabel(label: string): boolean {
   return label === "本入時給" || label === "体入時給" || label === "時給";
+}
+
+/** 求人カードと同じ「体入ホワイトナイト限定」バナー */
+function TrialExclusiveBanner({
+  label,
+  amountDisplay,
+  value,
+}: {
+  label: string;
+  amountDisplay?: string;
+  value: string;
+}) {
+  return (
+    <div
+      className="relative mt-3 flex flex-col items-center justify-center overflow-hidden rounded-lg border border-gold/40 px-2 py-1.5 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]"
+      style={{
+        backgroundImage: [
+          "radial-gradient(ellipse 75% 65% at 8% 18%, rgba(255,255,255,0.98) 0%, transparent 58%)",
+          "radial-gradient(ellipse 70% 55% at 92% 22%, rgba(244,210,220,0.72) 0%, transparent 55%)",
+          "radial-gradient(ellipse 65% 60% at 78% 88%, rgba(255,255,255,0.92) 0%, transparent 52%)",
+          "radial-gradient(ellipse 60% 50% at 18% 82%, rgba(236,188,204,0.68) 0%, transparent 55%)",
+          "radial-gradient(ellipse 50% 40% at 48% 48%, rgba(250,230,236,0.55) 0%, transparent 60%)",
+          "linear-gradient(145deg, #fff9fb 0%, #f6e4eb 42%, #faf0f4 72%, #f3dce5 100%)",
+        ].join(", "),
+      }}
+    >
+      <span
+        className="mb-1 h-px w-[min(11.5rem,78%)] bg-gradient-to-r from-transparent via-[#c4a574] to-transparent"
+        aria-hidden
+      />
+      <p className="max-w-full text-[13px] font-bold leading-tight tracking-wide text-[#9a7a3a] sm:text-sm">
+        {label}
+      </p>
+      <p className="mt-0.5 flex max-w-full min-w-0 flex-wrap items-baseline justify-center gap-x-1 leading-none">
+        <span className="shrink-0 text-xs font-semibold text-[#b08d4a] sm:text-[13px]">
+          体入時給
+        </span>
+        <span className="min-w-0 break-words font-serif text-[24px] font-bold tracking-wide text-[#8b6914] sm:text-[26px]">
+          {amountDisplay || value}
+        </span>
+      </p>
+      <span
+        className="mt-1 h-px w-[min(11.5rem,78%)] bg-gradient-to-r from-transparent via-[#c4a574] to-transparent"
+        aria-hidden
+      />
+    </div>
+  );
 }
 
 const StoreImagesGallery = dynamic(
@@ -306,6 +354,12 @@ export function JobDetailView({
   const displayStoreImages = getDisplayStoreImages(job);
   const displayFaqs = getDisplayJobFaqs(job);
   const hasFaqSection = displayFaqs.length > 0;
+  const trialExclusiveBanner = useMemo(() => {
+    const { priorityRows } = buildJobCardConditions(job);
+    return (
+      priorityRows.find((row) => row.variant === "trialExclusive") ?? null
+    );
+  }, [job]);
   const hasRequirementsSection =
     benefitGroups.length > 0 ||
     otherBenefits.length > 0 ||
@@ -554,20 +608,17 @@ export function JobDetailView({
                 </div>
               </div>
             ) : null}
+            {trialExclusiveBanner ? (
+              <TrialExclusiveBanner
+                label={trialExclusiveBanner.label}
+                amountDisplay={trialExclusiveBanner.amountDisplay}
+                value={trialExclusiveBanner.value}
+              />
+            ) : null}
             <GirlReviewsJumpCard
               reviews={girlReviews}
               onNavigate={() => setShowExtras(true)}
             />
-            {job.managerComment && (
-              <div className="mt-4 rounded-2xl border border-gold/25 bg-gradient-to-br from-white to-champagne/40 p-4">
-                <p className="text-xs font-semibold tracking-wide text-gold-dark">
-                  店長から一言
-                </p>
-                <p className="mt-2 text-sm leading-relaxed text-charcoal sm:text-base">
-                  {job.managerComment}
-                </p>
-              </div>
-            )}
             {job.isVerified && (
               <div className="mt-3">
                 <SafetyBadge />

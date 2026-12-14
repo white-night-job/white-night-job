@@ -6720,8 +6720,8 @@ body.compare-bar-visible {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 7.4rem;
-  height: 3.05rem;
+  width: 8.6rem;
+  height: 3.35rem;
   margin: 0;
 }
 
@@ -6748,14 +6748,20 @@ body.compare-bar-visible {
 .job-recommend-point-title {
   position: relative;
   z-index: 1;
+  display: block;
   margin: 0;
-  padding: 0 0.2rem 0.15rem;
-  font-size: 0.72rem;
+  /* 吹き出し先端を避け、雲本体の中央に文字を置く */
+  padding: 0 0.55rem 0.55rem;
+  font-size: 0.64rem;
   font-weight: 700;
-  letter-spacing: 0.03em;
-  line-height: 1.2;
+  letter-spacing: 0.02em;
+  line-height: 1.15;
   color: #b08a3e;
+  text-align: center;
   white-space: nowrap;
+  max-width: 7.4rem;
+  overflow: hidden;
+  text-overflow: clip;
 }
 
 .job-recommend-point-content {
@@ -6796,12 +6802,14 @@ body.compare-bar-visible {
   }
 
   .job-recommend-point-cloud {
-    width: 7.9rem;
-    height: 3.2rem;
+    width: 9.1rem;
+    height: 3.5rem;
   }
 
   .job-recommend-point-title {
-    font-size: 0.78rem;
+    font-size: 0.7rem;
+    max-width: 7.9rem;
+    padding-bottom: 0.6rem;
   }
 
   .job-recommend-point-body {
