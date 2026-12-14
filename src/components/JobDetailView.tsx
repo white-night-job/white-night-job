@@ -366,7 +366,7 @@ export function JobDetailView({
     Boolean(job.descriptionText?.trim());
   const hasReviewsSection = girlReviews.length > 0;
   const navItems = useMemo(() => {
-    /** 表示順: トップ → 店舗情報 → 給与形態 → 店内画像 → 口コミ → よくある質問 → 募集要項 */
+    /** 表示順・スクロール先: トップ → 店舗情報 → 給与形態 → 店内画像 → 口コミ → よくある質問 → 募集要項 */
     const items: JobDetailNavItem[] = [
       { id: JOB_DETAIL_TOP_ID, label: "トップ" },
       { id: JOB_DETAIL_STORE_INFO_ID, label: "店舗情報" },
@@ -643,85 +643,6 @@ export function JobDetailView({
               </p>
             ) : null}
 
-            {displayStoreImages.length > 0 ? (
-              <div id={JOB_DETAIL_PHOTOS_ID} className="job-detail-anchor">
-                <StoreImagesGallery
-                  images={displayStoreImages}
-                  shopName={job.shopName}
-                />
-              </div>
-            ) : null}
-
-            {conditionRows.length > 0 ? (
-              <section
-                id={JOB_DETAIL_CONDITIONS_ID}
-                className="job-detail-anchor rounded-3xl border border-gold/25 bg-gradient-to-br from-white to-ivory p-3 shadow-[0_8px_28px_rgba(201,169,98,0.12)] sm:p-4"
-              >
-                <h2 className="mb-2.5 flex items-center gap-2 font-serif text-xl font-semibold text-charcoal sm:mb-3">
-                  <span className="text-gold-dark">◆</span>
-                  給与形態
-                </h2>
-                <dl className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 sm:gap-2 lg:grid-cols-4">
-                  {conditionRows.map((row) => {
-                    const fullWidth =
-                      row.label === "各種バック" ||
-                      row.label === "体験入店の条件・注意事項";
-                    const isPay = isHourlyPayLabel(row.label);
-                    return (
-                      <div
-                        key={`${row.label}:${row.value}`}
-                        className={`rounded-xl border border-gold/15 bg-white px-2.5 py-2 ${
-                          fullWidth
-                            ? "col-span-2 sm:col-span-3 lg:col-span-4"
-                            : ""
-                        } ${isPay ? "job-detail-pay-card" : ""}`}
-                      >
-                        <dt
-                          className={`text-[10px] font-medium leading-tight sm:text-[11px] ${
-                            isPay ? "job-detail-pay-label" : "text-muted"
-                          }`}
-                        >
-                          {row.label}
-                        </dt>
-                        <dd
-                          className={`mt-0.5 whitespace-pre-wrap leading-snug ${
-                            isPay
-                              ? "job-detail-pay-value"
-                              : "text-[13px] font-semibold text-charcoal sm:text-sm"
-                          }`}
-                        >
-                          {row.value}
-                        </dd>
-                      </div>
-                    );
-                  })}
-                </dl>
-                {susukinoGirlsBarBackLink && !preview ? (
-                  <p className="mt-3 text-sm leading-relaxed text-muted">
-                    時給や待遇をほかの店舗とも比べたい場合は、
-                    <Link
-                      href={susukinoGirlsBarBackLink.href}
-                      className="font-medium text-gold-dark underline-offset-2 hover:underline"
-                    >
-                      {susukinoGirlsBarBackLink.label}
-                    </Link>
-                    から公開中の求人を確認できます。
-                  </p>
-                ) : null}
-              </section>
-            ) : susukinoGirlsBarBackLink && !preview ? (
-              <p className="text-sm leading-relaxed text-muted">
-                ほかの店舗の条件も見たい場合は、
-                <Link
-                  href={susukinoGirlsBarBackLink.href}
-                  className="font-medium text-gold-dark underline-offset-2 hover:underline"
-                >
-                  {susukinoGirlsBarBackLink.label}
-                </Link>
-                をご覧ください。
-              </p>
-            ) : null}
-
             <section
               id={JOB_DETAIL_STORE_INFO_ID}
               className="job-detail-anchor rounded-3xl border border-gold/25 bg-gradient-to-br from-white to-ivory p-3 shadow-[0_8px_28px_rgba(201,169,98,0.12)] sm:p-5"
@@ -826,6 +747,86 @@ export function JobDetailView({
                 })}
               </div>
             </section>
+
+            {conditionRows.length > 0 ? (
+              <section
+                id={JOB_DETAIL_CONDITIONS_ID}
+                className="job-detail-anchor rounded-3xl border border-gold/25 bg-gradient-to-br from-white to-ivory p-3 shadow-[0_8px_28px_rgba(201,169,98,0.12)] sm:p-4"
+              >
+                <h2 className="mb-2.5 flex items-center gap-2 font-serif text-xl font-semibold text-charcoal sm:mb-3">
+                  <span className="text-gold-dark">◆</span>
+                  給与形態
+                </h2>
+                <dl className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 sm:gap-2 lg:grid-cols-4">
+                  {conditionRows.map((row) => {
+                    const fullWidth =
+                      row.label === "各種バック" ||
+                      row.label === "体験入店の条件・注意事項";
+                    const isPay = isHourlyPayLabel(row.label);
+                    return (
+                      <div
+                        key={`${row.label}:${row.value}`}
+                        className={`rounded-xl border border-gold/15 bg-white px-2.5 py-2 ${
+                          fullWidth
+                            ? "col-span-2 sm:col-span-3 lg:col-span-4"
+                            : ""
+                        } ${isPay ? "job-detail-pay-card" : ""}`}
+                      >
+                        <dt
+                          className={`text-[10px] font-medium leading-tight sm:text-[11px] ${
+                            isPay ? "job-detail-pay-label" : "text-muted"
+                          }`}
+                        >
+                          {row.label}
+                        </dt>
+                        <dd
+                          className={`mt-0.5 whitespace-pre-wrap leading-snug ${
+                            isPay
+                              ? "job-detail-pay-value"
+                              : "text-[13px] font-semibold text-charcoal sm:text-sm"
+                          }`}
+                        >
+                          {row.value}
+                        </dd>
+                      </div>
+                    );
+                  })}
+                </dl>
+                {susukinoGirlsBarBackLink && !preview ? (
+                  <p className="mt-3 text-sm leading-relaxed text-muted">
+                    時給や待遇をほかの店舗とも比べたい場合は、
+                    <Link
+                      href={susukinoGirlsBarBackLink.href}
+                      className="font-medium text-gold-dark underline-offset-2 hover:underline"
+                    >
+                      {susukinoGirlsBarBackLink.label}
+                    </Link>
+                    から公開中の求人を確認できます。
+                  </p>
+                ) : null}
+              </section>
+            ) : susukinoGirlsBarBackLink && !preview ? (
+              <p className="text-sm leading-relaxed text-muted">
+                ほかの店舗の条件も見たい場合は、
+                <Link
+                  href={susukinoGirlsBarBackLink.href}
+                  className="font-medium text-gold-dark underline-offset-2 hover:underline"
+                >
+                  {susukinoGirlsBarBackLink.label}
+                </Link>
+                をご覧ください。
+              </p>
+            ) : null}
+
+            {displayStoreImages.length > 0 ? (
+              <div id={JOB_DETAIL_PHOTOS_ID} className="job-detail-anchor">
+                <StoreImagesGallery
+                  images={displayStoreImages}
+                  shopName={job.shopName}
+                />
+              </div>
+            ) : null}
+
             <div className="job-detail-apply-inline">
               <JobApplyButtons
                 job={job}
@@ -833,6 +834,8 @@ export function JobDetailView({
                 onPreviewNotice={() => showPreviewNotice()}
               />
             </div>
+
+            <GirlReviewsSection reviews={girlReviews} />
 
             {showExtras ? (
               <>
@@ -935,8 +938,6 @@ export function JobDetailView({
                 onPreviewNotice={() => showPreviewNotice()}
               />
             </div>
-
-            <GirlReviewsSection reviews={girlReviews} />
           </div>
         </article>
 
