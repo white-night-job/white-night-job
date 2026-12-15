@@ -7375,9 +7375,7 @@ body.job-detail-mobile-apply-visible.compare-bar-visible {
 }
 
 .jd-req-group + .jd-req-other,
-.jd-req-groups + .jd-req-other,
-.jd-req-groups + .jd-req-about,
-.jd-req-other + .jd-req-about {
+.jd-req-groups + .jd-req-other {
   margin-top: 1.1rem;
   padding-top: 0.95rem;
   border-top: 1px solid rgba(201, 169, 98, 0.18);
@@ -7441,13 +7439,149 @@ body.job-detail-mobile-apply-visible.compare-bar-visible {
   background: #c9a962;
 }
 
-.jd-req-about-body {
+/* どんなお店？：雑誌風の独立紹介エリア */
+.jd-about-shop {
+  position: relative;
+  margin: 0.15rem 0 0;
+  padding: 1.15rem 0.55rem 1.25rem;
+  overflow: hidden;
+  border-radius: 1rem;
+  background:
+    radial-gradient(ellipse 70% 55% at 12% 18%, rgba(255, 255, 255, 0.92) 0%, transparent 58%),
+    radial-gradient(ellipse 55% 50% at 88% 12%, rgba(255, 214, 232, 0.85) 0%, transparent 55%),
+    radial-gradient(ellipse 50% 45% at 78% 88%, rgba(232, 214, 255, 0.72) 0%, transparent 55%),
+    radial-gradient(ellipse 45% 40% at 18% 85%, rgba(255, 236, 196, 0.78) 0%, transparent 55%),
+    linear-gradient(145deg, #fff7fb 0%, #fde8f2 28%, #f3e8ff 58%, #fff4e0 100%);
+  box-shadow:
+    0 10px 28px rgba(180, 120, 150, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.jd-about-shop-glow {
+  position: absolute;
+  inset: -20% -10% auto;
+  height: 55%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(255, 255, 255, 0.55) 0%,
+    transparent 70%
+  );
+  pointer-events: none;
+}
+
+.jd-about-shop-sparkles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.jd-about-shop-spark {
+  position: absolute;
+  color: rgba(201, 140, 170, 0.55);
+  line-height: 1;
+  text-shadow: 0 0 10px rgba(255, 255, 255, 0.8);
+}
+
+.jd-about-shop-spark--a {
+  top: 0.7rem;
+  left: 0.75rem;
+  font-size: 0.85rem;
+  color: rgba(196, 91, 122, 0.55);
+}
+
+.jd-about-shop-spark--b {
+  top: 0.55rem;
+  right: 1.1rem;
+  font-size: 0.95rem;
+  color: rgba(176, 140, 70, 0.55);
+}
+
+.jd-about-shop-spark--c {
+  top: 2.6rem;
+  right: 0.55rem;
+  font-size: 0.72rem;
+  color: rgba(150, 120, 200, 0.5);
+}
+
+.jd-about-shop-spark--d {
+  bottom: 1rem;
+  left: 1rem;
+  font-size: 0.78rem;
+  color: rgba(196, 91, 122, 0.4);
+}
+
+.jd-about-shop-spark--e {
+  bottom: 0.75rem;
+  right: 1.35rem;
+  font-size: 0.7rem;
+  color: rgba(176, 140, 70, 0.45);
+}
+
+.jd-about-shop-inner {
+  position: relative;
+  z-index: 1;
+  max-width: 100%;
+}
+
+.jd-about-shop-eyebrow {
+  margin: 0 0 0.35rem;
+  text-align: center;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: #b07a96;
+}
+
+.jd-about-shop-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  margin: 0 0 0.85rem;
+  text-align: center;
+  font-family: var(--font-serif, ui-serif, Georgia, "Hiragino Mincho ProN", serif);
+  font-size: 1.45rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1.25;
+  color: #8a3d5c;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+.jd-about-shop-title-star {
+  font-size: 0.72em;
+  font-weight: 700;
+  color: #c9a962;
+  line-height: 1;
+}
+
+.jd-about-shop-body {
   margin: 0;
+  padding: 0.15rem 0.1rem 0;
   white-space: pre-wrap;
-  font-size: 0.9rem;
-  font-weight: 500;
-  line-height: 1.75;
-  color: #3f372f;
+  font-size: 0.94rem;
+  font-weight: 600;
+  line-height: 1.8;
+  letter-spacing: 0.02em;
+  color: #3a2f35;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 640px) {
+  .jd-about-shop {
+    padding: 1.45rem 0.85rem 1.55rem;
+  }
+
+  .jd-about-shop-title {
+    font-size: 1.7rem;
+    letter-spacing: 0.1em;
+  }
+
+  .jd-about-shop-body {
+    font-size: 1.02rem;
+    line-height: 1.85;
+  }
 }
 
 /* FAQ：区切り線ベースのアコーディオン */

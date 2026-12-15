@@ -371,9 +371,9 @@ export function JobDetailView({
     );
   }, [job]);
   const hasRequirementsSection =
-    benefitGroups.length > 0 ||
-    otherBenefits.length > 0 ||
-    Boolean(job.descriptionText?.trim());
+    benefitGroups.length > 0 || otherBenefits.length > 0;
+  const aboutShopText = job.descriptionText?.trim() ?? "";
+  const hasAboutShopSection = aboutShopText.length > 0;
   const hasReviewsSection = girlReviews.length > 0;
   const navItems = useMemo(() => {
     /** 表示順・スクロール先: トップ → 店舗情報 → 給与形態 → 店内画像 → 口コミ → よくある質問 → 募集要項 */
@@ -935,13 +935,48 @@ export function JobDetailView({
                         </ul>
                       </div>
                     ) : null}
-                    {job.descriptionText ? (
-                      <div className="jd-req-about">
-                        <h3 className="jd-req-group-title">どんなお店？</h3>
-                        <p className="jd-req-about-body">{job.descriptionText}</p>
-                      </div>
-                    ) : null}
                   </div>
+                ) : null}
+                {hasAboutShopSection ? (
+                  <section
+                    className="jd-about-shop"
+                    aria-labelledby="jd-about-shop-heading"
+                  >
+                    <div className="jd-about-shop-glow" aria-hidden />
+                    <div className="jd-about-shop-sparkles" aria-hidden>
+                      <span className="jd-about-shop-spark jd-about-shop-spark--a">
+                        ✦
+                      </span>
+                      <span className="jd-about-shop-spark jd-about-shop-spark--b">
+                        ★
+                      </span>
+                      <span className="jd-about-shop-spark jd-about-shop-spark--c">
+                        ✧
+                      </span>
+                      <span className="jd-about-shop-spark jd-about-shop-spark--d">
+                        ✦
+                      </span>
+                      <span className="jd-about-shop-spark jd-about-shop-spark--e">
+                        ★
+                      </span>
+                    </div>
+                    <div className="jd-about-shop-inner">
+                      <p className="jd-about-shop-eyebrow">SHOP STORY</p>
+                      <h2
+                        id="jd-about-shop-heading"
+                        className="jd-about-shop-title"
+                      >
+                        <span className="jd-about-shop-title-star" aria-hidden>
+                          ✦
+                        </span>
+                        どんなお店？
+                        <span className="jd-about-shop-title-star" aria-hidden>
+                          ✦
+                        </span>
+                      </h2>
+                      <p className="jd-about-shop-body">{aboutShopText}</p>
+                    </div>
+                  </section>
                 ) : null}
               </>
             ) : (
