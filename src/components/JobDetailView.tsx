@@ -27,7 +27,10 @@ import { JobFaqSection } from "@/components/JobFaqSection";
 import { JobHeroImage } from "@/components/JobHeroImage";
 import { LineApplyButton, PhoneApplyButton } from "@/components/LineApplyButton";
 import { SafetyBadge } from "@/components/SafetyBadge";
-import { getBenefitCategoryGroups } from "@/data/benefits";
+import {
+  getBenefitCategoryGroups,
+  getUncategorizedBenefits,
+} from "@/data/benefits";
 import { buildJobCardConditions } from "@/lib/job-card-conditions";
 import {
   buildJobConditionRows,
@@ -36,6 +39,10 @@ import {
   getDisplayJobFaqs,
   getDisplayStoreImages,
 } from "@/lib/job-db";
+import {
+  buildJobRequirementBasicRows,
+  hasJobRequirementsSection,
+} from "@/lib/job-requirements-basics";
 import { hasInternalPreviousPage } from "@/lib/internal-navigation";
 import { formatLocation } from "@/lib/job-storage";
 import { luxuryBtnPrimary } from "@/lib/luxury-styles";
@@ -357,9 +364,20 @@ export function JobDetailView({
   const benefitGroups = getBenefitCategoryGroups(
     Array.isArray(job.benefits) ? job.benefits : [],
   );
-  const otherBenefits = Array.isArray(job.otherBenefits)
-    ? job.otherBenefits
-    : [];
+  const otherBenefits = useMemo(() => {
+    const listed = Array.isArray(job.otherBenefits) ? job.otherBenefits : [];
+    const uncategorized = getUncategorizedBenefits(job.benefits);
+    const merged: string[] = [];
+    for (const item of [...listed, ...uncategorized]) {
+      const value = String(item ?? "").trim();
+      if (value && !merged.includes(value)) merged.push(value);
+    }
+    return merged;
+  }, [job.otherBenefits, job.benefits]);
+  const requirementBasicRows = useMemo(
+    () => buildJobRequirementBasicRows(job),
+    [job],
+  );
   const conditionRows = buildJobConditionRows(job);
   const displayStoreImages = getDisplayStoreImages(job);
   const displayFaqs = getDisplayJobFaqs(job);
@@ -370,8 +388,13 @@ export function JobDetailView({
       priorityRows.find((row) => row.variant === "trialExclusive") ?? null
     );
   }, [job]);
-  const hasRequirementsSection =
+  const hasBenefitsBlock =
     benefitGroups.length > 0 || otherBenefits.length > 0;
+  const hasRequirementsSection = hasJobRequirementsSection(
+    requirementBasicRows,
+    benefitGroups.length,
+    otherBenefits.length,
+  );
   const aboutShopText = job.descriptionText?.trim() ?? "";
   const hasAboutShopSection = aboutShopText.length > 0;
   const hasReviewsSection = girlReviews.length > 0;
@@ -890,30 +913,49 @@ export function JobDetailView({
                       </span>
                       募集要項
                     </h2>
-                    {benefitGroups.length > 0 ? (
-                      <div className="jd-req-groups">
-                        {benefitGroups.map((group) => (
-                          <div key={group.title} className="jd-req-group">
-                            <h3 className="jd-req-group-title">{group.title}</h3>
+                    {requirementBasicRows.length > 0 ? (
+                      <dl className="jd-req-basics">
+                        {requirementBasicRows.map((row) => (
+                          <div key={row.label} className="jd-req-basics-row">
+                            <dt className="jd-req-basics-label">{row.label}</dt>
+                            <dd className="jd-req-basics-value">{row.value}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    ) : null}
+                    {hasBenefitsBlock ? (
+                      <div className="jd-req-benefits">
+                        <h3 className="jd-req-benefits-heading">待遇</h3>
+                        {benefitGroups.length > 0 ? (
+                          <div className="jd-req-groups">
+                            {benefitGroups.map((group) => (
+                              <div key={group.title} className="jd-req-group">
+                                <h4 className="jd-req-group-title">
+                                  {group.title}
+                                </h4>
+                                <ul className="jd-req-chips">
+                                  {group.items.map((benefit) => (
+                                    <li key={benefit} className="jd-req-chip">
+                                      {benefit}
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            ))}
+                          </div>
+                        ) : null}
+                        {otherBenefits.length > 0 ? (
+                          <div className="jd-req-other">
+                            <h4 className="jd-req-group-title">その他待遇</h4>
                             <ul className="jd-req-chips">
-                              {group.items.map((benefit) => (
+                              {otherBenefits.map((benefit) => (
                                 <li key={benefit} className="jd-req-chip">
                                   {benefit}
                                 </li>
                               ))}
                             </ul>
                           </div>
-                        ))}
-                      </div>
-                    ) : null}
-                    {otherBenefits.length > 0 ? (
-                      <div className="jd-req-other">
-                        <h3 className="jd-req-group-title">その他待遇</h3>
-                        <ul className="jd-req-list">
-                          {otherBenefits.map((benefit) => (
-                            <li key={benefit}>{benefit}</li>
-                          ))}
-                        </ul>
+                        ) : null}
                       </div>
                     ) : null}
                   </div>

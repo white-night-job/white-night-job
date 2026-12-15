@@ -5,8 +5,7 @@ import { excludeSoftDeletedJobs } from "@/lib/job-soft-delete";
 import { createSupabaseAdmin } from "@/lib/supabase";
 import type { Job } from "@/types/job";
 
-/** Public detail columns only — exclude shop credentials / admin-only fields. */
-export const PUBLIC_JOB_DETAIL_COLUMNS = [
+const PUBLIC_JOB_DETAIL_COLUMNS_BASE = [
   "id",
   "shop_name",
   "area",
@@ -61,17 +60,49 @@ export const PUBLIC_JOB_DETAIL_COLUMNS = [
   "plan",
 ].join(", ");
 
+/** Prefer full columns when migration is applied; fall back if columns are missing. */
+export const PUBLIC_JOB_DETAIL_COLUMNS = [
+  PUBLIC_JOB_DETAIL_COLUMNS_BASE,
+  "employment_type",
+  "transportation_allowance",
+  "work_days",
+  "holidays",
+  "job_duties",
+].join(", ");
+
+function isMissingRequirementColumnError(message: string | undefined): boolean {
+  if (!message) return false;
+  return /employment_type|transportation_allowance|work_days|holidays|job_duties|does not exist|column/i.test(
+    message,
+  );
+}
+
 async function fetchPublishedJobDetailUncached(id: string): Promise<Job | null> {
   const startedAt = Date.now();
   try {
     const supabase = createSupabaseAdmin();
-    const { data, error } = await excludeSoftDeletedJobs(
+    let { data, error } = await excludeSoftDeletedJobs(
       supabase
         .from("jobs")
         .select(PUBLIC_JOB_DETAIL_COLUMNS)
         .eq("id", id)
         .eq("published", true),
     ).maybeSingle();
+
+    if (
+      error &&
+      isMissingRequirementColumnError(getErrorMessage(error, ""))
+    ) {
+      const fallback = await excludeSoftDeletedJobs(
+        supabase
+          .from("jobs")
+          .select(PUBLIC_JOB_DETAIL_COLUMNS_BASE)
+          .eq("id", id)
+          .eq("published", true),
+      ).maybeSingle();
+      data = fallback.data;
+      error = fallback.error;
+    }
 
     if (error) {
       console.error("[job-detail] supabase select failed", {

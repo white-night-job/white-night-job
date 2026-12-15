@@ -118,13 +118,42 @@ export async function GET(_request: Request, { params }: RouteContext) {
   try {
     const { id } = await params;
     const supabase = createSupabaseAdmin();
-    const { data, error } = await excludeSoftDeletedJobs(
+    let { data, error } = await excludeSoftDeletedJobs(
       supabase
         .from("jobs")
         .select(PUBLIC_JOB_DETAIL_COLUMNS)
         .eq("id", id)
         .eq("published", true),
     ).maybeSingle();
+
+    if (
+      error &&
+      /employment_type|transportation_allowance|work_days|holidays|job_duties|does not exist|column/i.test(
+        getErrorMessage(error, ""),
+      )
+    ) {
+      const fallbackColumns = PUBLIC_JOB_DETAIL_COLUMNS.split(", ")
+        .filter(
+          (col) =>
+            ![
+              "employment_type",
+              "transportation_allowance",
+              "work_days",
+              "holidays",
+              "job_duties",
+            ].includes(col),
+        )
+        .join(", ");
+      const fallback = await excludeSoftDeletedJobs(
+        supabase
+          .from("jobs")
+          .select(fallbackColumns)
+          .eq("id", id)
+          .eq("published", true),
+      ).maybeSingle();
+      data = fallback.data;
+      error = fallback.error;
+    }
 
     if (error) {
       console.error("[api/jobs/[id]] supabase select failed", {

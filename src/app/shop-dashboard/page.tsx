@@ -119,6 +119,11 @@ type ShopForm = {
   costumeUniform: string;
   trialVisitAvailable: TrialVisitChoice;
   trialVisitNotes: string;
+  employmentType: string;
+  transportationAllowance: string;
+  workDays: string;
+  holidays: string;
+  jobDuties: string;
   faqs: JobFaqEntry[];
   phone: string;
   xUrl: string;
@@ -157,6 +162,11 @@ const SHOP_FORM_DEFAULTS: Pick<
   | "costumeUniform"
   | "trialVisitAvailable"
   | "trialVisitNotes"
+  | "employmentType"
+  | "transportationAllowance"
+  | "workDays"
+  | "holidays"
+  | "jobDuties"
   | "faqs"
 > = {
   workHours: "",
@@ -169,6 +179,11 @@ const SHOP_FORM_DEFAULTS: Pick<
   costumeUniform: "",
   trialVisitAvailable: "",
   trialVisitNotes: "",
+  employmentType: "",
+  transportationAllowance: "",
+  workDays: "",
+  holidays: "",
+  jobDuties: "",
   faqs: [],
 };
 
@@ -216,6 +231,11 @@ function normalizeShopForm(raw: Partial<ShopForm>): ShopForm {
     costumeUniform: raw.costumeUniform ?? "",
     trialVisitAvailable: raw.trialVisitAvailable ?? "",
     trialVisitNotes: raw.trialVisitNotes ?? "",
+    employmentType: raw.employmentType ?? "",
+    transportationAllowance: raw.transportationAllowance ?? "",
+    workDays: raw.workDays ?? "",
+    holidays: raw.holidays ?? "",
+    jobDuties: raw.jobDuties ?? "",
     faqs: normalizeFaqsForForm(raw.faqs),
   };
 }
@@ -302,6 +322,11 @@ function toForm(job: Job): ShopForm {
     costumeUniform: job.costumeUniform ?? "",
     trialVisitAvailable: trialVisitToChoice(job.trialVisitAvailable),
     trialVisitNotes: job.trialVisitNotes ?? "",
+    employmentType: job.employmentType ?? "",
+    transportationAllowance: job.transportationAllowance ?? "",
+    workDays: job.workDays ?? "",
+    holidays: job.holidays ?? "",
+    jobDuties: job.jobDuties ?? "",
     faqs: normalizeFaqsForForm(job.faqs),
     phone: job.phone ?? "",
     xUrl: job.xUrl ?? "",
@@ -343,6 +368,11 @@ function toPayload(form: ShopForm) {
     costumeUniform: form.costumeUniform,
     trialVisitAvailable: trialVisitFromChoice(form.trialVisitAvailable),
     trialVisitNotes: form.trialVisitNotes,
+    employmentType: form.employmentType,
+    transportationAllowance: form.transportationAllowance,
+    workDays: form.workDays,
+    holidays: form.holidays,
+    jobDuties: form.jobDuties,
     faqs: sanitizeJobFaqsForSave(form.faqs),
     phone: form.phone || undefined,
     xUrl: form.xUrl || undefined,
@@ -1587,6 +1617,75 @@ export default function ShopDashboardPage() {
           </div>
         </div>
 
+        <div className="space-y-4 rounded-2xl border border-gold/20 bg-ivory/40 p-4">
+          <p className="text-sm font-semibold text-gold-dark">募集要項（基本情報）</p>
+          <p className="text-xs text-muted">
+            職種・給与・勤務時間は上の既存項目を共通利用します。未入力の項目は求人詳細に表示されません。
+          </p>
+          <div>
+            <label htmlFor="employmentType" className={labelClass}>雇用形態</label>
+            <input
+              id="employmentType"
+              value={form.employmentType}
+              onChange={(e) => setField("employmentType", e.target.value)}
+              className={inputClass}
+              placeholder="例）アルバイト・パート"
+            />
+          </div>
+          <div>
+            <label htmlFor="requirements" className={labelClass}>応募資格</label>
+            <textarea
+              id="requirements"
+              value={form.requirements}
+              onChange={(e) => setField("requirements", e.target.value)}
+              rows={3}
+              className={inputClass}
+              placeholder="1行1項目（例：20歳以上）"
+            />
+          </div>
+          <div>
+            <label htmlFor="transportationAllowance" className={labelClass}>交通費</label>
+            <input
+              id="transportationAllowance"
+              value={form.transportationAllowance}
+              onChange={(e) => setField("transportationAllowance", e.target.value)}
+              className={inputClass}
+              placeholder="例）全額支給 / 実費支給"
+            />
+          </div>
+          <div>
+            <label htmlFor="workDays" className={labelClass}>勤務日</label>
+            <input
+              id="workDays"
+              value={form.workDays}
+              onChange={(e) => setField("workDays", e.target.value)}
+              className={inputClass}
+              placeholder="例）週2日〜 / シフト制"
+            />
+          </div>
+          <div>
+            <label htmlFor="holidays" className={labelClass}>休日</label>
+            <input
+              id="holidays"
+              value={form.holidays}
+              onChange={(e) => setField("holidays", e.target.value)}
+              className={inputClass}
+              placeholder="例）店舗カレンダーに準ずる"
+            />
+          </div>
+          <div>
+            <label htmlFor="jobDuties" className={labelClass}>仕事内容</label>
+            <textarea
+              id="jobDuties"
+              value={form.jobDuties}
+              onChange={(e) => setField("jobDuties", e.target.value)}
+              rows={3}
+              className={inputClass}
+              placeholder="例）接客・ドリンク提供・会話など"
+            />
+          </div>
+        </div>
+
         <div>
           <p className={labelClass}>待遇</p>
           <p className="mb-2 text-xs text-muted">
@@ -1598,7 +1697,7 @@ export default function ShopDashboardPage() {
                 <p className="mb-2 text-xs font-semibold text-gold-dark">{category.title}</p>
                 <div className="flex flex-wrap gap-2">
                   {category.items.map((benefit) => (
-                    <label key={benefit} className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-gold/25 bg-white px-3 py-1.5 text-sm">
+                    <label key={benefit} className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-gold/25 bg-white px-2.5 py-1 text-sm font-medium">
                       <input type="checkbox" checked={form.benefits.includes(benefit)} onChange={() => toggleBenefit(benefit)} />
                       {benefit}
                     </label>
@@ -1619,17 +1718,6 @@ export default function ShopDashboardPage() {
                 onChange={(e) => setField("costumeUniform", e.target.value)}
                 className={inputClass}
                 placeholder="例）ドレス貸与 / 私服OK"
-              />
-            </div>
-            <div>
-              <label htmlFor="requirements" className={labelClass}>応募資格</label>
-              <textarea
-                id="requirements"
-                value={form.requirements}
-                onChange={(e) => setField("requirements", e.target.value)}
-                rows={3}
-                className={inputClass}
-                placeholder="1行1項目（例：20歳以上）"
               />
             </div>
             <div>

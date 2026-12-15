@@ -135,6 +135,16 @@ export interface Job {
   trialVisitAvailable?: boolean;
   /** 体験入店時の条件・注意事項 */
   trialVisitNotes?: string;
+  /** 雇用形態（募集要項） */
+  employmentType?: string;
+  /** 交通費（募集要項） */
+  transportationAllowance?: string;
+  /** 勤務日（募集要項） */
+  workDays?: string;
+  /** 休日（募集要項） */
+  holidays?: string;
+  /** 仕事内容（募集要項） */
+  jobDuties?: string;
   recruiterName?: string;
   recruiterTitle?: string;
   recruiterImage?: string;

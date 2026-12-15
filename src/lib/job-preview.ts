@@ -21,6 +21,13 @@ export type AdminPreviewForm = {
   costumeUniform?: string;
   trialVisitAvailable?: "" | "yes" | "no";
   trialVisitNotes?: string;
+  workHours?: string;
+  requirements?: string;
+  employmentType?: string;
+  transportationAllowance?: string;
+  workDays?: string;
+  holidays?: string;
+  jobDuties?: string;
   businessHours: string;
   ageGroup: string;
   customerPersonalityLevel: string;
@@ -86,6 +93,11 @@ export type ShopPreviewForm = {
   costumeUniform?: string;
   trialVisitAvailable?: "" | "yes" | "no";
   trialVisitNotes?: string;
+  employmentType?: string;
+  transportationAllowance?: string;
+  workDays?: string;
+  holidays?: string;
+  jobDuties?: string;
   phone: string;
   xUrl: string;
   instagramUrl: string;
@@ -130,7 +142,8 @@ export function buildPreviewJobFromAdminForm(
       ? `${shopName}｜店舗情報`
       : `${shopName}｜${form.jobType}募集`,
     salary: form.salary.trim() || "時給未設定",
-    workHours: form.businessHours.trim(),
+    workHours:
+      form.workHours?.trim() || form.businessHours.trim() || "",
     businessHours: form.businessHours.trim() || undefined,
     ageGroup: form.ageGroup.trim() || undefined,
     customerPersonalityLevel: parseLevel(form.customerPersonalityLevel),
@@ -146,7 +159,9 @@ export function buildPreviewJobFromAdminForm(
       ? []
       : sanitizeCastVoicesForSave(form.castVoices ?? []),
     faqs: uncontracted ? [] : sanitizeJobFaqsForSave(form.faqs ?? []),
-    requirements: [],
+    requirements: uncontracted
+      ? []
+      : parseBenefits(form.requirements ?? ""),
     benefits: uncontracted ? [] : form.benefits,
     otherBenefits: uncontracted ? [] : parseBenefits(form.otherBenefits),
     isVerified: uncontracted ? false : true,
@@ -172,6 +187,15 @@ export function buildPreviewJobFromAdminForm(
     trialVisitNotes: uncontracted
       ? undefined
       : form.trialVisitNotes?.trim() || undefined,
+    employmentType: uncontracted
+      ? undefined
+      : form.employmentType?.trim() || undefined,
+    transportationAllowance: uncontracted
+      ? undefined
+      : form.transportationAllowance?.trim() || undefined,
+    workDays: uncontracted ? undefined : form.workDays?.trim() || undefined,
+    holidays: uncontracted ? undefined : form.holidays?.trim() || undefined,
+    jobDuties: uncontracted ? undefined : form.jobDuties?.trim() || undefined,
     imageUrl: form.imageUrl.trim() || undefined,
     storeImages: sanitizeStoreImagesForSave(form.storeImages),
     recruiterName: uncontracted
@@ -252,6 +276,11 @@ export function buildPreviewJobFromShopForm(
     salaryPaymentMethod: form.salaryPaymentMethod?.trim() || undefined,
     minWorkDays: form.minWorkDays?.trim() || undefined,
     costumeUniform: form.costumeUniform?.trim() || undefined,
+    employmentType: form.employmentType?.trim() || undefined,
+    transportationAllowance: form.transportationAllowance?.trim() || undefined,
+    workDays: form.workDays?.trim() || undefined,
+    holidays: form.holidays?.trim() || undefined,
+    jobDuties: form.jobDuties?.trim() || undefined,
     trialVisitAvailable,
     trialVisitNotes: form.trialVisitNotes?.trim() || undefined,
     imageUrl: form.imageUrl.trim() || undefined,

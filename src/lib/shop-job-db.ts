@@ -44,6 +44,11 @@ export type ShopJobPayload = {
   /** null = unset; undefined = omit from DB update */
   trialVisitAvailable?: boolean | null;
   trialVisitNotes?: string;
+  employmentType?: string;
+  transportationAllowance?: string;
+  workDays?: string;
+  holidays?: string;
+  jobDuties?: string;
   faqs?: JobFaqEntry[];
 };
 
@@ -190,6 +195,19 @@ export function normalizeShopJobPayload(body: unknown): ShopJobPayload {
       "trialVisitNotes",
       "trial_visit_notes",
     ),
+    employmentType: readPresentString(
+      data,
+      "employmentType",
+      "employment_type",
+    ),
+    transportationAllowance: readPresentString(
+      data,
+      "transportationAllowance",
+      "transportation_allowance",
+    ),
+    workDays: readPresentString(data, "workDays", "work_days"),
+    holidays: readPresentString(data, "holidays", "holidays"),
+    jobDuties: readPresentString(data, "jobDuties", "job_duties"),
     faqs: hasOwn(data, "faqs")
       ? sanitizeJobFaqsForSave(parseJobFaqs(data.faqs))
       : undefined,
@@ -249,6 +267,15 @@ export function shopPayloadToRow(payload: ShopJobPayload) {
   setNullableText(row, "min_work_days", payload.minWorkDays);
   setNullableText(row, "costume_uniform", payload.costumeUniform);
   setNullableText(row, "trial_visit_notes", payload.trialVisitNotes);
+  setNullableText(row, "employment_type", payload.employmentType);
+  setNullableText(
+    row,
+    "transportation_allowance",
+    payload.transportationAllowance,
+  );
+  setNullableText(row, "work_days", payload.workDays);
+  setNullableText(row, "holidays", payload.holidays);
+  setNullableText(row, "job_duties", payload.jobDuties);
 
   if (payload.requirements !== undefined) {
     row.requirements = payload.requirements;

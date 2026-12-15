@@ -1,9 +1,12 @@
+import { jobHasBenefit } from "@/data/benefits";
 import { formatLocation } from "@/lib/job-storage";
 import type { Job } from "@/types/job";
 
 function hasBenefit(job: Job, label: string): boolean {
-  const all = [...job.benefits, ...(job.otherBenefits ?? [])];
-  return all.includes(label);
+  return jobHasBenefit(
+    [...job.benefits, ...(job.otherBenefits ?? [])],
+    label,
+  );
 }
 
 function formatSliderLabel(
@@ -70,7 +73,7 @@ export function buildCompareRows(jobs: Job[]): CompareRow[] {
       label: "バック",
       cells: jobs.map((job) => ({
         type: "bool" as const,
-        present: hasBenefit(job, "バックあり"),
+        present: hasBenefit(job, "各種バックあり"),
         yesLabel: "あり",
         noLabel: "—",
         toneWhenYes: "good",

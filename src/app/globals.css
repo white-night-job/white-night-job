@@ -7411,7 +7411,7 @@ body.job-detail-mobile-apply-visible.compare-bar-visible {
   }
 }
 
-/* 募集要項：グループ見出し + チップ / リスト */
+/* 募集要項：基本情報一覧 + 待遇チップ */
 .jd-section--req {
   background: linear-gradient(
     180deg,
@@ -7419,34 +7419,81 @@ body.job-detail-mobile-apply-visible.compare-bar-visible {
     rgba(255, 255, 255, 0) 70%
   );
   border-radius: 0.35rem;
-  padding-inline: 0.35rem;
+  padding-inline: 0;
+}
+
+.jd-req-basics {
+  margin: 0.15rem 0 0;
+  padding: 0;
+  width: 100%;
+}
+
+.jd-req-basics-row {
+  display: grid;
+  grid-template-columns: minmax(4.5rem, 5.75rem) minmax(0, 1fr);
+  gap: 0.55rem 0.75rem;
+  align-items: start;
+  padding: 0.7rem 0.1rem;
+  border-bottom: 1px solid rgba(201, 169, 98, 0.22);
+}
+
+.jd-req-basics-row:first-child {
+  border-top: 1px solid rgba(201, 169, 98, 0.22);
+}
+
+.jd-req-basics-label {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #8b6914;
+  line-height: 1.55;
+}
+
+.jd-req-basics-value {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #3f372f;
+  line-height: 1.55;
+  word-break: break-word;
+}
+
+.jd-req-benefits {
+  margin-top: 1.35rem;
+}
+
+.jd-req-benefits-heading {
+  margin: 0 0 0.85rem;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #8b6914;
 }
 
 .jd-req-groups {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 1.15rem;
 }
 
 .jd-req-group + .jd-req-other,
 .jd-req-groups + .jd-req-other {
-  margin-top: 1.1rem;
-  padding-top: 0.95rem;
-  border-top: 1px solid rgba(201, 169, 98, 0.18);
+  margin-top: 1.15rem;
 }
 
 .jd-req-group-title {
-  margin: 0 0 0.55rem;
+  margin: 0 0 0.45rem;
   font-size: 0.8125rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   color: #8b6914;
 }
 
 .jd-req-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem 0.45rem;
+  gap: 0.3rem 0.35rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -7455,42 +7502,27 @@ body.job-detail-mobile-apply-visible.compare-bar-visible {
 .jd-req-chip {
   display: inline-flex;
   align-items: center;
-  padding: 0.35rem 0.7rem;
-  border-radius: 999px;
-  background: rgba(201, 169, 98, 0.1);
+  padding: 0.28rem 0.55rem;
+  border-radius: 0.35rem;
+  border: 1px solid rgba(201, 169, 98, 0.55);
+  background: rgba(255, 252, 245, 0.95);
   color: #3f372f;
-  font-size: 0.8125rem;
-  font-weight: 600;
+  font-size: 0.78125rem;
+  font-weight: 500;
   line-height: 1.3;
 }
 
-.jd-req-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-}
+@media (min-width: 640px) {
+  .jd-req-basics-row {
+    grid-template-columns: minmax(5.5rem, 7rem) minmax(0, 1fr);
+    gap: 0.65rem 1.1rem;
+    padding: 0.8rem 0.15rem;
+  }
 
-.jd-req-list li {
-  position: relative;
-  padding-left: 0.95rem;
-  font-size: 0.875rem;
-  font-weight: 500;
-  line-height: 1.5;
-  color: #3f372f;
-}
-
-.jd-req-list li::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0.55em;
-  width: 0.35rem;
-  height: 0.35rem;
-  border-radius: 999px;
-  background: #c9a962;
+  .jd-req-chip {
+    font-size: 0.8125rem;
+    padding: 0.3rem 0.62rem;
+  }
 }
 
 /* どんなお店？：雑誌風の独立紹介エリア */

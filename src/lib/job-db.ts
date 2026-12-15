@@ -56,6 +56,11 @@ export type JobPayload = {
   /** null clears; undefined leaves unchanged on partial updates that omit the key */
   trialVisitAvailable?: boolean | null;
   trialVisitNotes?: string;
+  employmentType?: string;
+  transportationAllowance?: string;
+  workDays?: string;
+  holidays?: string;
+  jobDuties?: string;
   faqs?: JobFaqEntry[];
 };
 
@@ -130,6 +135,11 @@ type JobRow = {
   costume_uniform?: string | null;
   trial_visit_available?: boolean | null;
   trial_visit_notes?: string | null;
+  employment_type?: string | null;
+  transportation_allowance?: string | null;
+  work_days?: string | null;
+  holidays?: string | null;
+  job_duties?: string | null;
   faqs?: unknown;
 };
 
@@ -193,6 +203,11 @@ export function rowToJob(row: JobRow, options?: RowToJobOptions): Job {
         ? row.trial_visit_available
         : undefined,
     trialVisitNotes: coerceOptionalText(row.trial_visit_notes),
+    employmentType: coerceOptionalText(row.employment_type),
+    transportationAllowance: coerceOptionalText(row.transportation_allowance),
+    workDays: coerceOptionalText(row.work_days),
+    holidays: coerceOptionalText(row.holidays),
+    jobDuties: coerceOptionalText(row.job_duties),
     recruiterName: coerceOptionalText(row.recruiter_name),
     recruiterTitle: coerceOptionalText(row.recruiter_title),
     recruiterImage: coerceOptionalText(row.recruiter_image),
@@ -423,6 +438,24 @@ export function payloadToRow(
     ...(payload.trialVisitNotes !== undefined
       ? { trial_visit_notes: payload.trialVisitNotes.trim() || null }
       : {}),
+    ...(payload.employmentType !== undefined
+      ? { employment_type: payload.employmentType.trim() || null }
+      : {}),
+    ...(payload.transportationAllowance !== undefined
+      ? {
+          transportation_allowance:
+            payload.transportationAllowance.trim() || null,
+        }
+      : {}),
+    ...(payload.workDays !== undefined
+      ? { work_days: payload.workDays.trim() || null }
+      : {}),
+    ...(payload.holidays !== undefined
+      ? { holidays: payload.holidays.trim() || null }
+      : {}),
+    ...(payload.jobDuties !== undefined
+      ? { job_duties: payload.jobDuties.trim() || null }
+      : {}),
   };
 }
 
@@ -542,6 +575,19 @@ export function normalizeJobPayload(body: unknown): JobPayload {
       "trialVisitNotes",
       "trial_visit_notes",
     ),
+    employmentType: readPresentOptionalText(
+      data,
+      "employmentType",
+      "employment_type",
+    ),
+    transportationAllowance: readPresentOptionalText(
+      data,
+      "transportationAllowance",
+      "transportation_allowance",
+    ),
+    workDays: readPresentOptionalText(data, "workDays", "work_days"),
+    holidays: readPresentOptionalText(data, "holidays", "holidays"),
+    jobDuties: readPresentOptionalText(data, "jobDuties", "job_duties"),
   };
 }
 

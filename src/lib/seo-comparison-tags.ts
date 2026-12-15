@@ -1,8 +1,11 @@
+import { jobHasBenefit } from "@/data/benefits";
+
 /**
  * Comparison benefit labels on SEO listing cards (e.g. Susukino × girlsbar).
- * Only exact strings present on the job record are shown — never inferred.
+ * Only strings present on the job record are shown — never inferred.
+ * Legacy aliases (e.g. 学生歓迎) are recognized via jobHasBenefit.
  *
- * `match` = value stored in jobs.benefits / jobs.other_benefits
+ * `match` = canonical tag in jobs.benefits / jobs.other_benefits
  * `label` = short UI label for scannability
  */
 export const SEO_COMPARISON_BENEFIT_DEFS = [
@@ -11,7 +14,7 @@ export const SEO_COMPARISON_BENEFIT_DEFS = [
   { match: "日払いOK", label: "日払い" },
   { match: "送迎あり", label: "送迎あり" },
   { match: "週1出勤OK", label: "週1日OK" },
-  { match: "学生歓迎", label: "学生歓迎" },
+  { match: "大学生歓迎", label: "学生歓迎" },
   { match: "Wワーク歓迎", label: "Wワーク" },
   { match: "ノルマなし", label: "ノルマなし" },
   { match: "衣装レンタルあり", label: "衣装レンタルあり" },
@@ -22,7 +25,7 @@ export const SEO_COMPARISON_BENEFIT_DEFS = [
 export const SEO_GIRLSBAR_FILTER_DEFS = [
   { match: "体験入店OK", label: "体入できる求人" },
   { match: "未経験者大歓迎", label: "未経験歓迎" },
-  { match: "学生歓迎", label: "学生歓迎" },
+  { match: "大学生歓迎", label: "学生歓迎" },
   { match: "Wワーク歓迎", label: "Wワーク歓迎" },
   { match: "日払いOK", label: "日払い" },
   { match: "送迎あり", label: "送迎あり" },
@@ -48,13 +51,10 @@ export function getJobComparisonBenefitTags(job: {
   const otherBenefits = Array.isArray(job.otherBenefits)
     ? job.otherBenefits
     : [];
-  const pool = new Set<string>([
-    ...benefits.map((item) => String(item ?? "")),
-    ...otherBenefits.map((item) => String(item ?? "")),
-  ]);
-  return SEO_COMPARISON_BENEFIT_DEFS.filter((def) => pool.has(def.match)).map(
-    (def) => ({ match: def.match, label: def.label }),
-  );
+  const pool = [...benefits, ...otherBenefits];
+  return SEO_COMPARISON_BENEFIT_DEFS.filter((def) =>
+    jobHasBenefit(pool, def.match),
+  ).map((def) => ({ match: def.match, label: def.label }));
 }
 
 /** Which comparison benefit matches appear in a job set (exact DB strings only). */
