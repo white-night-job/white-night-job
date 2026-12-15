@@ -7449,16 +7449,32 @@ body.job-detail-mobile-apply-visible.compare-bar-visible {
 /* どんなお店？：雑誌風の独立紹介エリア */
 .jd-about-shop {
   position: relative;
-  margin: 0.15rem 0 0;
-  padding: 1.15rem 0.55rem 1.25rem;
+  margin: 0.15rem -0.5rem 0;
+  padding: 1.15rem 0.4rem 1.25rem;
   overflow: hidden;
+  border: 3.5px solid transparent;
   border-radius: 1rem;
   background:
     radial-gradient(ellipse 70% 55% at 12% 18%, rgba(255, 255, 255, 0.92) 0%, transparent 58%),
     radial-gradient(ellipse 55% 50% at 88% 12%, rgba(255, 214, 232, 0.85) 0%, transparent 55%),
     radial-gradient(ellipse 50% 45% at 78% 88%, rgba(232, 214, 255, 0.72) 0%, transparent 55%),
     radial-gradient(ellipse 45% 40% at 18% 85%, rgba(255, 236, 196, 0.78) 0%, transparent 55%),
-    linear-gradient(145deg, #fff7fb 0%, #fde8f2 28%, #f3e8ff 58%, #fff4e0 100%);
+    linear-gradient(145deg, #fff7fb 0%, #fde8f2 28%, #f3e8ff 58%, #fff4e0 100%),
+    linear-gradient(
+      135deg,
+      #ff7eb3 0%,
+      #e89ad8 28%,
+      #c084fc 55%,
+      #e8c35a 100%
+    );
+  background-origin: border-box;
+  background-clip:
+    padding-box,
+    padding-box,
+    padding-box,
+    padding-box,
+    padding-box,
+    border-box;
   box-shadow:
     0 10px 28px rgba(180, 120, 150, 0.14),
     inset 0 1px 0 rgba(255, 255, 255, 0.85);
@@ -7577,7 +7593,8 @@ body.job-detail-mobile-apply-visible.compare-bar-visible {
 
 @media (min-width: 640px) {
   .jd-about-shop {
-    padding: 1.45rem 0.85rem 1.55rem;
+    margin-inline: -1.25rem;
+    padding: 1.45rem 0.55rem 1.55rem;
   }
 
   .jd-about-shop-title {
@@ -7588,6 +7605,12 @@ body.job-detail-mobile-apply-visible.compare-bar-visible {
   .jd-about-shop-body {
     font-size: 1.02rem;
     line-height: 1.85;
+  }
+}
+
+@media (min-width: 1024px) {
+  .jd-about-shop {
+    margin-inline: -1.5rem;
   }
 }
 
