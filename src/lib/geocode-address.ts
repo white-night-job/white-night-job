@@ -6,6 +6,7 @@ export type GeoPoint = {
 export type GeocodeResult = GeoPoint & {
   embedUrl: string;
   mapsUrl: string;
+  provider: "google-embed" | "osm-embed";
 };
 
 type CacheEntry = {
@@ -14,8 +15,8 @@ type CacheEntry = {
 };
 
 const memoryCache = new Map<string, CacheEntry>();
-const SUCCESS_TTL_MS = 1000 * 60 * 60 * 24 * 30; // 30 days
-const FAILURE_TTL_MS = 1000 * 60 * 2; // 2 minutes（失敗を長く保持しない）
+const SUCCESS_TTL_MS = 1000 * 60 * 60 * 24 * 30;
+const FAILURE_TTL_MS = 1000 * 60 * 2;
 
 function cacheKey(address: string): string {
   return address.trim().replace(/\s+/g, " ");
@@ -35,7 +36,7 @@ function parsePoint(latRaw: unknown, lngRaw: unknown): GeoPoint | null {
   return { lat, lng };
 }
 
-/** 建物名・階数などを段階的に落とし、ジオコーディングしやすい候補を作る */
+/** 建物名・階数などを落とし、短い候補に絞る（本番タイムアウト回避） */
 export function buildAddressCandidates(address: string): string[] {
   const raw = address.trim();
   if (!raw) return [];
@@ -48,7 +49,6 @@ export function buildAddressCandidates(address: string): string[] {
   };
 
   const half = toHalfWidthDigits(raw);
-  add(raw);
   add(half);
 
   const withoutFloor = half
@@ -72,17 +72,30 @@ export function buildAddressCandidates(address: string): string[] {
     .replace(/[0-9]+号.*$/u, "");
   add(chomeOnly);
 
-  // 札幌住所は北海道付きでも試す
-  for (const candidate of [...candidates]) {
-    if (/札幌/.test(candidate) && !/北海道/.test(candidate)) {
-      add(`北海道${candidate}`);
-    }
-    if (!/日本|japan/i.test(candidate)) {
-      add(`${candidate}, 日本`);
-    }
-  }
+  const withPrefecture = candidates
+    .filter((c) => /札幌/.test(c) && !/北海道/.test(c))
+    .map((c) => `北海道${c}`);
+  for (const c of withPrefecture) add(c);
 
-  return candidates;
+  // 最大5件までに制限（Vercel タイムアウト対策）
+  return candidates.slice(0, 5);
+}
+
+function getGoogleGeocodeKey(): string {
+  return (
+    process.env.GOOGLE_MAPS_API_KEY?.trim() ||
+    process.env.GOOGLE_MAPS_GEOCODING_API_KEY?.trim() ||
+    ""
+  );
+}
+
+function getGoogleEmbedKey(): string {
+  return (
+    process.env.NEXT_PUBLIC_GOOGLE_MAPS_EMBED_API_KEY?.trim() ||
+    process.env.GOOGLE_MAPS_EMBED_API_KEY?.trim() ||
+    process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY?.trim() ||
+    ""
+  );
 }
 
 async function geocodeWithGoogle(
@@ -113,10 +126,11 @@ async function geocodeWithGoogle(
 }
 
 async function geocodeWithNominatim(address: string): Promise<GeoPoint | null> {
+  const query = /日本|japan/i.test(address) ? address : `${address}, 日本`;
   const url = new URL("https://nominatim.openstreetmap.org/search");
   url.searchParams.set("format", "json");
   url.searchParams.set("limit", "1");
-  url.searchParams.set("q", address);
+  url.searchParams.set("q", query);
   url.searchParams.set("countrycodes", "jp");
 
   const response = await fetch(url.toString(), {
@@ -136,13 +150,9 @@ async function geocodeWithNominatim(address: string): Promise<GeoPoint | null> {
   return parsePoint(first.lat, first.lon);
 }
 
-function sleep(ms: number) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
 /**
  * 住所を緯度経度へ変換する。
- * GOOGLE_MAPS_API_KEY があれば Google Geocoding を優先し、なければ Nominatim。
+ * Google Geocoding API キーがあれば優先、なければ Nominatim。
  */
 export async function geocodeAddress(address: string): Promise<GeoPoint | null> {
   const trimmed = address.trim();
@@ -154,27 +164,18 @@ export async function geocodeAddress(address: string): Promise<GeoPoint | null> 
     return cached.point;
   }
 
-  const googleKey =
-    process.env.GOOGLE_MAPS_API_KEY?.trim() ||
-    process.env.GOOGLE_MAPS_GEOCODING_API_KEY?.trim() ||
-    "";
-
+  const googleKey = getGoogleGeocodeKey();
   const candidates = buildAddressCandidates(trimmed);
   let point: GeoPoint | null = null;
 
   try {
-    for (let index = 0; index < candidates.length; index += 1) {
-      const candidate = candidates[index];
+    for (const candidate of candidates) {
       if (googleKey) {
         point = await geocodeWithGoogle(candidate, googleKey);
         if (point) break;
       }
       point = await geocodeWithNominatim(candidate);
       if (point) break;
-      // Nominatim 利用ポリシーに合わせ、連続リクエストを間隔空け
-      if (index < candidates.length - 1) {
-        await sleep(1100);
-      }
     }
   } catch {
     point = null;
@@ -187,22 +188,42 @@ export async function geocodeAddress(address: string): Promise<GeoPoint | null> 
   return point;
 }
 
-/** 単一ピン用の Google マップ埋め込み URL */
-export function buildSingleMarkerEmbedUrl(point: GeoPoint, zoom = 16): string {
-  const embedKey =
-    process.env.NEXT_PUBLIC_GOOGLE_MAPS_EMBED_API_KEY?.trim() ||
-    process.env.GOOGLE_MAPS_EMBED_API_KEY?.trim() ||
-    "";
-  if (embedKey) {
-    return `https://www.google.com/maps/embed/v1/place?key=${encodeURIComponent(embedKey)}&q=${point.lat}%2C${point.lng}&zoom=${zoom}&language=ja`;
-  }
-  // loc: を使い、座標を「検索」ではなく地点指定として扱う（周辺店舗ピンを出さない）
-  return `https://maps.google.com/maps?q=loc:${point.lat},${point.lng}&hl=ja&z=${zoom}&output=embed`;
+/** Google マップを外部アプリ／タブで開く（座標直指定・単一地点） */
+export function buildSingleMarkerMapsUrl(point: GeoPoint, zoom = 16): string {
+  return `https://www.google.com/maps?q=${point.lat},${point.lng}&z=${zoom}&hl=ja`;
 }
 
-/** 単一地点を直接開く Google マップ URL */
-export function buildSingleMarkerMapsUrl(point: GeoPoint, zoom = 16): string {
-  return `https://www.google.com/maps?q=loc:${point.lat},${point.lng}&z=${zoom}&hl=ja`;
+/**
+ * 埋め込み用 URL。
+ * - Google Maps Embed API キーがある → 公式 place 埋め込み（赤いピン1本）
+ * - ない → OSM embed + marker（レガシー output=embed は空白になるため使わない）
+ */
+export function buildSingleMarkerEmbedUrl(point: GeoPoint, zoom = 16): {
+  embedUrl: string;
+  provider: GeocodeResult["provider"];
+} {
+  const embedKey = getGoogleEmbedKey();
+  if (embedKey) {
+    return {
+      provider: "google-embed",
+      embedUrl: `https://www.google.com/maps/embed/v1/place?key=${encodeURIComponent(embedKey)}&q=${point.lat}%2C${point.lng}&zoom=${zoom}&language=ja`,
+    };
+  }
+
+  // delta ≈ 駅・道路が見える縮尺（z=16 相当）
+  const latDelta = 0.006;
+  const lngDelta = 0.008;
+  const bbox = [
+    point.lng - lngDelta,
+    point.lat - latDelta,
+    point.lng + lngDelta,
+    point.lat + latDelta,
+  ].join(",");
+
+  return {
+    provider: "osm-embed",
+    embedUrl: `https://www.openstreetmap.org/export/embed.html?bbox=${encodeURIComponent(bbox)}&layer=mapnik&marker=${encodeURIComponent(`${point.lat},${point.lng}`)}`,
+  };
 }
 
 export async function resolveJobMapUrls(
@@ -210,9 +231,18 @@ export async function resolveJobMapUrls(
 ): Promise<GeocodeResult | null> {
   const point = await geocodeAddress(address);
   if (!point) return null;
+  const { embedUrl, provider } = buildSingleMarkerEmbedUrl(point);
   return {
     ...point,
-    embedUrl: buildSingleMarkerEmbedUrl(point),
+    embedUrl,
     mapsUrl: buildSingleMarkerMapsUrl(point),
+    provider,
+  };
+}
+
+export function getMapsConfigStatus() {
+  return {
+    hasGeocodeKey: Boolean(getGoogleGeocodeKey()),
+    hasEmbedKey: Boolean(getGoogleEmbedKey()),
   };
 }

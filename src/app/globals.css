@@ -7227,6 +7227,53 @@ body.job-detail-mobile-apply-visible.compare-bar-visible {
   cursor: default;
 }
 
+.jd-store-map-fallback {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  padding: 0.85rem 0.75rem;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.jd-store-map-fallback-text {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: #6b6258;
+}
+
+.jd-store-map-fallback-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem 0.85rem;
+}
+
+.jd-store-map-retry {
+  display: inline-flex;
+  min-height: 2.1rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0.35rem 0.85rem;
+  border: 1px solid rgba(201, 169, 98, 0.55);
+  border-radius: 999px;
+  background: #fffdf8;
+  color: #8b6914;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.jd-store-map-retry:hover {
+  background: #fff7e8;
+}
+
 .jd-store-sliders {
   margin-top: 0.85rem;
   padding-top: 0.75rem;
