@@ -1,22 +1,71 @@
 import { NextResponse } from "next/server";
-import {
-  getMapsConfigStatus,
-  resolveJobMapUrls,
-} from "@/lib/geocode-address";
+import { getErrorMessage } from "@/lib/api-error";
+import { getMapsConfigStatus } from "@/lib/geocode-address";
+import { resolveJobMap } from "@/lib/job-map";
+import { excludeSoftDeletedJobs } from "@/lib/job-soft-delete";
+import { createSupabaseAdmin } from "@/lib/supabase";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const maxDuration = 20;
+export const maxDuration = 25;
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const address = searchParams.get("address")?.trim() ?? "";
-  if (!address) {
-    return NextResponse.json({ error: "address is required" }, { status: 400 });
-  }
+  const addressParam = searchParams.get("address")?.trim() ?? "";
+  const jobId = searchParams.get("jobId")?.trim() ?? "";
+
+  let address = addressParam;
+  let mapLat: number | undefined;
+  let mapLng: number | undefined;
+  let mapPlaceId: string | undefined;
+  let mapGeocodedAddress: string | undefined;
 
   try {
-    const result = await resolveJobMapUrls(address);
+    if (jobId) {
+      const supabase = createSupabaseAdmin();
+      const { data, error } = await excludeSoftDeletedJobs(
+        supabase
+          .from("jobs")
+          .select(
+            "id, address, map_lat, map_lng, map_place_id, map_geocoded_address",
+          )
+          .eq("id", jobId),
+      ).maybeSingle();
+
+      if (
+        error &&
+        /map_lat|map_lng|map_place_id|map_geocoded_address|does not exist|column/i.test(
+          getErrorMessage(error, ""),
+        )
+      ) {
+        const fallback = await excludeSoftDeletedJobs(
+          supabase.from("jobs").select("id, address").eq("id", jobId),
+        ).maybeSingle();
+        if (!fallback.error && fallback.data) {
+          address = address || String(fallback.data.address ?? "").trim();
+        }
+      } else if (!error && data) {
+        address = address || String(data.address ?? "").trim();
+        if (typeof data.map_lat === "number") mapLat = data.map_lat;
+        if (typeof data.map_lng === "number") mapLng = data.map_lng;
+        mapPlaceId = data.map_place_id ?? undefined;
+        mapGeocodedAddress = data.map_geocoded_address ?? undefined;
+      }
+    }
+
+    if (!address) {
+      return NextResponse.json({ error: "address is required" }, { status: 400 });
+    }
+
+    const result = await resolveJobMap({
+      address,
+      jobId: jobId || undefined,
+      mapLat,
+      mapLng,
+      mapPlaceId,
+      mapGeocodedAddress,
+    });
+
     if (!result) {
       return NextResponse.json(
         {

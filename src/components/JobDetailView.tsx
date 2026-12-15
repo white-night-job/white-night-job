@@ -43,6 +43,7 @@ import {
   buildJobRequirementBasicRows,
   hasJobRequirementsSection,
 } from "@/lib/job-requirements-basics";
+import { buildMapResultFromStoredCoords } from "@/lib/geocode-address";
 import { hasInternalPreviousPage } from "@/lib/internal-navigation";
 import { formatLocation } from "@/lib/job-storage";
 import { luxuryBtnPrimary } from "@/lib/luxury-styles";
@@ -718,6 +719,8 @@ export function JobDetailView({
                     <JobDetailMapEmbed
                       address={job.address}
                       shopName={job.shopName}
+                      jobId={job.id}
+                      initialMap={buildMapResultFromStoredCoords(job)}
                       preview={preview}
                       onPreviewNotice={() =>
                         showPreviewNotice(

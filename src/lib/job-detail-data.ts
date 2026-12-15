@@ -1,6 +1,7 @@
 import { unstable_cache } from "next/cache";
 import { getErrorMessage } from "@/lib/api-error";
 import { rowToJob } from "@/lib/job-db";
+import { resolveJobMap } from "@/lib/job-map";
 import { excludeSoftDeletedJobs } from "@/lib/job-soft-delete";
 import { createSupabaseAdmin } from "@/lib/supabase";
 import type { Job } from "@/types/job";
@@ -45,6 +46,10 @@ const PUBLIC_JOB_DETAIL_COLUMNS_BASE = [
   "manager_comment",
   "phone",
   "address",
+  "map_lat",
+  "map_lng",
+  "map_place_id",
+  "map_geocoded_address",
   "access",
   "x_url",
   "instagram_url",
@@ -68,11 +73,15 @@ export const PUBLIC_JOB_DETAIL_COLUMNS = [
   "work_days",
   "holidays",
   "job_duties",
+  "map_lat",
+  "map_lng",
+  "map_place_id",
+  "map_geocoded_address",
 ].join(", ");
 
-function isMissingRequirementColumnError(message: string | undefined): boolean {
+function isMissingOptionalColumnError(message: string | undefined): boolean {
   if (!message) return false;
-  return /employment_type|transportation_allowance|work_days|holidays|job_duties|does not exist|column/i.test(
+  return /employment_type|transportation_allowance|work_days|holidays|job_duties|map_lat|map_lng|map_place_id|map_geocoded_address|does not exist|column/i.test(
     message,
   );
 }
@@ -89,10 +98,7 @@ async function fetchPublishedJobDetailUncached(id: string): Promise<Job | null> 
         .eq("published", true),
     ).maybeSingle();
 
-    if (
-      error &&
-      isMissingRequirementColumnError(getErrorMessage(error, ""))
-    ) {
+    if (error && isMissingOptionalColumnError(getErrorMessage(error, ""))) {
       const fallback = await excludeSoftDeletedJobs(
         supabase
           .from("jobs")
@@ -122,7 +128,34 @@ async function fetchPublishedJobDetailUncached(id: string): Promise<Job | null> 
       });
     }
 
-    return rowToJob(data as unknown as Parameters<typeof rowToJob>[0]);
+    const job = rowToJob(data as unknown as Parameters<typeof rowToJob>[0]);
+
+    // 座標未保存の既存店舗: 初回表示時に解決してキャッシュ（以降は再取得しない）
+    if (job.address?.trim() && (job.mapLat == null || job.mapLng == null)) {
+      try {
+        const map = await resolveJobMap({
+          address: job.address,
+          jobId: job.id,
+          mapLat: job.mapLat,
+          mapLng: job.mapLng,
+          mapPlaceId: job.mapPlaceId,
+          mapGeocodedAddress: job.mapGeocodedAddress,
+        });
+        if (map) {
+          job.mapLat = map.lat;
+          job.mapLng = map.lng;
+          if (map.placeId) job.mapPlaceId = map.placeId;
+          job.mapGeocodedAddress = job.address.trim().replace(/[\s　]+/g, " ");
+        }
+      } catch (mapError) {
+        console.error("[job-detail] map resolve failed", {
+          jobId: id,
+          message: getErrorMessage(mapError, "unknown error"),
+        });
+      }
+    }
+
+    return job;
   } catch (error) {
     console.error("[job-detail] unexpected fetch failure", {
       jobId: id,

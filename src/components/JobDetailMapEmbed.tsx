@@ -6,6 +6,9 @@ import type { GeocodeResult } from "@/lib/geocode-address";
 type JobDetailMapEmbedProps = {
   address: string;
   shopName: string;
+  jobId?: string;
+  /** サーバー側で解決済みなら初回から表示（再取得不要） */
+  initialMap?: GeocodeResult | null;
   preview?: boolean;
   onPreviewNotice?: () => void;
 };
@@ -17,64 +20,92 @@ type LoadState =
 
 /**
  * 求人詳細の店舗地図。
- * - 座標を取得して中央にピン1本
- * - Google Embed API キーがあれば Google 埋め込み
- * - なければ OSM 埋め込み（レガシー Google output=embed は空白になるため不使用）
- * - 「Googleマップで見る」は常に座標直指定の Google マップを開く
+ * - 保存済み座標があれば即表示
+ * - なければ /api/geocode で取得し、jobId 付きなら DB にキャッシュ
+ * - Google Embed API キーがあれば Google 埋め込み（ピン1本）
+ * - なければ OSM 埋め込み（ピン1本）
  */
 export function JobDetailMapEmbed({
   address,
   shopName,
+  jobId,
+  initialMap = null,
   preview = false,
   onPreviewNotice,
 }: JobDetailMapEmbedProps) {
-  const [state, setState] = useState<LoadState>({ status: "loading" });
+  const [state, setState] = useState<LoadState>(() =>
+    initialMap &&
+    typeof initialMap.lat === "number" &&
+    typeof initialMap.lng === "number" &&
+    initialMap.embedUrl &&
+    initialMap.mapsUrl
+      ? { status: "ready", map: initialMap }
+      : { status: "loading" },
+  );
   const [reloadKey, setReloadKey] = useState(0);
 
-  const load = useCallback(async (signal?: AbortSignal) => {
-    const trimmed = address.trim();
-    if (!trimmed) {
-      setState({ status: "error", message: "住所が登録されていません。" });
-      return;
-    }
-
-    setState({ status: "loading" });
-
-    try {
-      const response = await fetch(
-        `/api/geocode?address=${encodeURIComponent(trimmed)}`,
-        { cache: "no-store", signal },
-      );
-      if (!response.ok) {
-        setState({
-          status: "error",
-          message: "地図の位置情報を取得できませんでした。",
-        });
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      const trimmed = address.trim();
+      if (!trimmed) {
+        setState({ status: "error", message: "住所が登録されていません。" });
         return;
       }
-      const data = (await response.json()) as GeocodeResult;
+
       if (
-        typeof data.lat !== "number" ||
-        typeof data.lng !== "number" ||
-        !data.embedUrl ||
-        !data.mapsUrl
+        reloadKey === 0 &&
+        initialMap &&
+        typeof initialMap.lat === "number" &&
+        typeof initialMap.lng === "number" &&
+        initialMap.embedUrl &&
+        initialMap.mapsUrl
       ) {
-        setState({
-          status: "error",
-          message: "地図の位置情報を取得できませんでした。",
-        });
+        setState({ status: "ready", map: initialMap });
         return;
       }
-      setState({ status: "ready", map: data });
-    } catch (error) {
-      if (signal?.aborted) return;
-      console.error("[JobDetailMapEmbed]", error);
-      setState({
-        status: "error",
-        message: "地図の読み込みに失敗しました。",
-      });
-    }
-  }, [address]);
+
+      setState({ status: "loading" });
+
+      try {
+        const params = new URLSearchParams({ address: trimmed });
+        if (jobId?.trim()) params.set("jobId", jobId.trim());
+
+        const response = await fetch(`/api/geocode?${params.toString()}`, {
+          cache: "no-store",
+          signal,
+        });
+        if (!response.ok) {
+          setState({
+            status: "error",
+            message: "地図の位置情報を取得できませんでした。",
+          });
+          return;
+        }
+        const data = (await response.json()) as GeocodeResult;
+        if (
+          typeof data.lat !== "number" ||
+          typeof data.lng !== "number" ||
+          !data.embedUrl ||
+          !data.mapsUrl
+        ) {
+          setState({
+            status: "error",
+            message: "地図の位置情報を取得できませんでした。",
+          });
+          return;
+        }
+        setState({ status: "ready", map: data });
+      } catch (error) {
+        if (signal?.aborted) return;
+        console.error("[JobDetailMapEmbed]", error);
+        setState({
+          status: "error",
+          message: "地図の読み込みに失敗しました。",
+        });
+      }
+    },
+    [address, jobId, initialMap, reloadKey],
+  );
 
   useEffect(() => {
     const controller = new AbortController();

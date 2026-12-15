@@ -33,6 +33,7 @@ import {
 import { parseJobPlan, parsePlanFromBody } from "@/lib/job-plan";
 import { parseOpenDateFromBody, parsePostedAtFromBody } from "@/lib/job-listing";
 import { PUBLIC_JOB_DETAIL_COLUMNS } from "@/lib/job-detail-data";
+import { resolveJobMap } from "@/lib/job-map";
 import { runAutoNotificationsAfterJobChange } from "@/lib/line-auto-notify";
 import {
   excludeSoftDeletedJobs,
@@ -128,7 +129,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
 
     if (
       error &&
-      /employment_type|transportation_allowance|work_days|holidays|job_duties|does not exist|column/i.test(
+      /employment_type|transportation_allowance|work_days|holidays|job_duties|map_lat|map_lng|map_place_id|map_geocoded_address|does not exist|column/i.test(
         getErrorMessage(error, ""),
       )
     ) {
@@ -141,6 +142,10 @@ export async function GET(_request: Request, { params }: RouteContext) {
               "work_days",
               "holidays",
               "job_duties",
+              "map_lat",
+              "map_lng",
+              "map_place_id",
+              "map_geocoded_address",
             ].includes(col),
         )
         .join(", ");
@@ -325,6 +330,18 @@ export async function PUT(request: Request, { params }: RouteContext) {
     }
     if (targetStatus === "published") {
       void runAutoNotificationsAfterJobChange({ before, after });
+    }
+
+    // 住所がある求人は地図座標を非同期で解決・キャッシュ（詳細表示の安定化）
+    if (after.address?.trim()) {
+      void resolveJobMap({
+        address: after.address,
+        jobId: id,
+        mapLat: after.mapLat,
+        mapLng: after.mapLng,
+        mapPlaceId: after.mapPlaceId,
+        mapGeocodedAddress: after.mapGeocodedAddress,
+      });
     }
 
     invalidateAdminCacheByPrefix("admin:");

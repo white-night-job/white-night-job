@@ -152,6 +152,14 @@ export interface Job {
   managerComment?: string;
   phone?: string;
   address?: string;
+  /** 地図キャッシュ緯度 */
+  mapLat?: number;
+  /** 地図キャッシュ経度 */
+  mapLng?: number;
+  /** Google Place ID（任意） */
+  mapPlaceId?: string;
+  /** 座標算出時の住所 */
+  mapGeocodedAddress?: string;
   access?: string;
   xUrl?: string;
   instagramUrl?: string;

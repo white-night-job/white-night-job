@@ -97,6 +97,11 @@ type JobRow = {
   manager_comment: string | null;
   phone: string | null;
   address: string | null;
+  map_lat?: number | null;
+  map_lng?: number | null;
+  map_place_id?: string | null;
+  map_geocoded_address?: string | null;
+  map_geocoded_at?: string | null;
   access: string | null;
   x_url: string | null;
   instagram_url: string | null;
@@ -215,6 +220,16 @@ export function rowToJob(row: JobRow, options?: RowToJobOptions): Job {
     managerComment: coerceOptionalText(row.manager_comment),
     phone: row.phone ?? undefined,
     address: row.address ?? undefined,
+    mapLat:
+      typeof row.map_lat === "number" && Number.isFinite(row.map_lat)
+        ? row.map_lat
+        : undefined,
+    mapLng:
+      typeof row.map_lng === "number" && Number.isFinite(row.map_lng)
+        ? row.map_lng
+        : undefined,
+    mapPlaceId: coerceOptionalText(row.map_place_id),
+    mapGeocodedAddress: coerceOptionalText(row.map_geocoded_address),
     access: row.access ?? undefined,
     xUrl: row.x_url ?? undefined,
     instagramUrl: row.instagram_url ?? undefined,
