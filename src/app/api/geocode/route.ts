@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
-import { geocodeAddress } from "@/lib/geocode-address";
+import { resolveJobMapUrls } from "@/lib/geocode-address";
 
 export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -10,14 +11,22 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "address is required" }, { status: 400 });
   }
 
-  const point = await geocodeAddress(address);
-  if (!point) {
-    return NextResponse.json({ error: "geocode_failed" }, { status: 404 });
-  }
+  try {
+    const result = await resolveJobMapUrls(address);
+    if (!result) {
+      return NextResponse.json(
+        { error: "geocode_failed", address },
+        { status: 404 },
+      );
+    }
 
-  return NextResponse.json(point, {
-    headers: {
-      "Cache-Control": "public, s-maxage=2592000, stale-while-revalidate=86400",
-    },
-  });
+    return NextResponse.json(result, {
+      headers: {
+        "Cache-Control": "private, no-store",
+      },
+    });
+  } catch (error) {
+    console.error("[geocode]", error);
+    return NextResponse.json({ error: "geocode_error" }, { status: 500 });
+  }
 }

@@ -7220,6 +7220,13 @@ body.job-detail-mobile-apply-visible.compare-bar-visible {
   color: #7a5a10;
 }
 
+.jd-store-map-link--pending {
+  opacity: 0.45;
+  text-decoration: none;
+  pointer-events: none;
+  cursor: default;
+}
+
 .jd-store-sliders {
   margin-top: 0.85rem;
   padding-top: 0.75rem;

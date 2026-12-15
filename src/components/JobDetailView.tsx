@@ -409,9 +409,6 @@ export function JobDetailView({
     ? getSusukinoGirlsBarListingBackLink(job.id)
     : null;
   const workHoursText = job.workHours?.trim() ?? "";
-  const googleMapUrl = job.address
-    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(job.address)}`
-    : null;
   const unsetLabel = "未設定";
   const sliderItems = [
     {
@@ -687,7 +684,7 @@ export function JobDetailView({
                   </div>
                 </div>
               </div>
-              {job.address && googleMapUrl ? (
+              {job.address ? (
                 <div className="jd-store-item jd-store-item--full">
                   <span className="jd-store-icon">
                     <MapPin {...JD_ICON} />
@@ -698,29 +695,13 @@ export function JobDetailView({
                     <JobDetailMapEmbed
                       address={job.address}
                       shopName={job.shopName}
+                      preview={preview}
+                      onPreviewNotice={() =>
+                        showPreviewNotice(
+                          "プレビュー中のため、地図への移動はできません。",
+                        )
+                      }
                     />
-                    {preview ? (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          showPreviewNotice(
-                            "プレビュー中のため、地図への移動はできません。",
-                          )
-                        }
-                        className="jd-store-map-link"
-                      >
-                        Googleマップで見る →
-                      </button>
-                    ) : (
-                      <a
-                        href={googleMapUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="jd-store-map-link"
-                      >
-                        Googleマップで見る →
-                      </a>
-                    )}
                   </div>
                 </div>
               ) : null}
