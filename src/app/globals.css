@@ -3723,6 +3723,35 @@
   color: #2b221b;
 }
 
+.tc-title-lead {
+  display: block;
+  font-size: 1em;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1.35;
+  color: #2b221b;
+}
+
+.tc-title-emphasis {
+  display: block;
+  max-width: 100%;
+  margin-top: 0.06rem;
+  font-size: 1.22em;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+
+.tc-card--job .tc-title-emphasis {
+  color: #c45b7a;
+}
+
+.tc-card--style .tc-title-emphasis {
+  color: #8b6914;
+}
+
 .tc-sub {
   margin-top: 0.25rem;
   font-size: 0.72rem;
@@ -3828,6 +3857,10 @@
     letter-spacing: 0.02em;
   }
 
+  .tc-card--half .tc-title-emphasis {
+    font-size: 1.2em;
+  }
+
   .tc-card--half .tc-sub {
     font-size: 0.66rem;
     line-height: 1.55;
@@ -3868,6 +3901,10 @@
 
   .tc-card--half .tc-title {
     font-size: 0.84rem;
+  }
+
+  .tc-card--half .tc-title-emphasis {
+    font-size: 1.18em;
   }
 }
 

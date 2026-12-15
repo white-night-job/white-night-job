@@ -212,6 +212,8 @@ type CareCardProps = {
 };
 
 function CareCard({ variant, wide = false, ribbon, title, sub, badges, art, onClick }: CareCardProps) {
+  const emphasizeDiagnosisTitle = variant === "job" || variant === "style";
+
   return (
     <button
       type="button"
@@ -222,7 +224,14 @@ function CareCard({ variant, wide = false, ribbon, title, sub, badges, art, onCl
       <span className="tc-body">
         <span className="tc-ribbon">{ribbon}</span>
         <span className="tc-title font-serif">
-          <Phrases parts={title} />
+          {emphasizeDiagnosisTitle && title.length >= 2 ? (
+            <>
+              <span className="tc-title-lead">{title[0]}</span>
+              <span className="tc-title-emphasis">{title[1]}</span>
+            </>
+          ) : (
+            <Phrases parts={title} />
+          )}
         </span>
         <span className="tc-sub">
           <Phrases parts={sub} />
@@ -331,7 +340,7 @@ export function SupportCarePromoView({
           <CareCard
             variant="job"
             ribbon="おすすめ"
-            title={["あなたに合う", "お仕事診断"]}
+            title={["あなたに合う", "職業診断"]}
             sub={["未経験でも、", "自分に合う", "働き方がわかる"]}
             badges={["無料", "1分で診断"]}
             art={<JobDiagnosisIcon />}
