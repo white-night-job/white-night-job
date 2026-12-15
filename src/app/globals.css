@@ -7474,12 +7474,28 @@ body.job-detail-mobile-apply-visible.compare-bar-visible {
 .jd-req-groups {
   display: flex;
   flex-direction: column;
-  gap: 1.15rem;
+  gap: 0;
+  width: 100%;
 }
 
-.jd-req-group + .jd-req-other,
+.jd-req-group,
+.jd-req-other {
+  width: 100%;
+  padding: 0.7rem 0.1rem;
+  border-bottom: 1px solid rgba(201, 169, 98, 0.22);
+}
+
+.jd-req-group:first-child {
+  border-top: 1px solid rgba(201, 169, 98, 0.22);
+}
+
 .jd-req-groups + .jd-req-other {
-  margin-top: 1.15rem;
+  margin-top: 0;
+}
+
+/* カテゴリーがなく「その他待遇」だけのときも上線を揃える */
+.jd-req-benefits-heading + .jd-req-other {
+  border-top: 1px solid rgba(201, 169, 98, 0.22);
 }
 
 .jd-req-group-title {
@@ -7516,6 +7532,11 @@ body.job-detail-mobile-apply-visible.compare-bar-visible {
   .jd-req-basics-row {
     grid-template-columns: minmax(5.5rem, 7rem) minmax(0, 1fr);
     gap: 0.65rem 1.1rem;
+    padding: 0.8rem 0.15rem;
+  }
+
+  .jd-req-group,
+  .jd-req-other {
     padding: 0.8rem 0.15rem;
   }
 
