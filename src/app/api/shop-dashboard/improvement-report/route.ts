@@ -58,7 +58,7 @@ export async function GET(request: Request) {
     const supabase = createSupabaseAdmin();
     const { data: jobRow, error: jobError } = await supabase
       .from("jobs")
-      .select("plan")
+      .select("plan, updated_at")
       .eq("id", jobId)
       .maybeSingle();
 
@@ -87,8 +87,24 @@ export async function GET(request: Request) {
       return NextResponse.json({ light, cache: "miss" });
     }
 
-    // v5: トップ画像（Vision）評価＋口コミを応募改善の優先判定へ反映
-    const cacheKey = `shop-improvement-report:v5:${jobId}:${monthKey}:${plan}`;
+    // 求人情報・口コミが更新されたら、更新後の内容で再分析する（キャッシュキーに更新時刻を含める）
+    let latestReviewAt = "";
+    try {
+      const { data: latestReview } = await supabase
+        .from("job_girl_reviews")
+        .select("updated_at")
+        .eq("job_id", jobId)
+        .order("updated_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      latestReviewAt = String(latestReview?.updated_at ?? "");
+    } catch {
+      // job_girl_reviews 未作成時は求人の更新時刻のみで判定
+    }
+    const contentVersion = `${jobRow.updated_at ?? ""}|${latestReviewAt}`;
+
+    // v6: 具体的な改善内容の論点重複を除外＋プレミアムの項目別詳細分析を追加
+    const cacheKey = `shop-improvement-report:v6:${jobId}:${monthKey}:${plan}:${contentVersion}`;
     const cached = getShopScopedCache<ShopImprovementReport>(cacheKey, jobId);
     if (cached) {
       return NextResponse.json({ report: cached, cache: "hit" });

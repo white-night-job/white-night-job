@@ -4,7 +4,12 @@ import {
   type MonthlyAnalyticsBucket,
 } from "@/lib/job-analytics";
 import { formatMonthLabel, getCurrentJstMonthKey } from "@/lib/job-applications";
-import { parseCastVoices, parseStoreImages } from "@/lib/job-db";
+import { parseCastVoices, parseStoreImages, rowToJob } from "@/lib/job-db";
+import {
+  buildPremiumSectionAudit,
+  type AuditReviewRow,
+  type PremiumSectionAudit,
+} from "@/lib/shop-premium-audit";
 import {
   calculateDistrictRank,
   fetchBoostStatsForJobs,
@@ -112,12 +117,13 @@ export type ListingContext = {
 export type PremiumDetailedAnalysis = {
   strengths: string[];
   mainChallenge: string | null;
-  priorityFixes: string[];
   peerGaps: string[];
   nextMetricsToWatch: string[];
-  prioritizedAdvices: ImprovementAdvice[];
-  topPriorityAction: string | null;
-  missingFields: string[];
+  /**
+   * 求人詳細ページの各セクションを対象にした網羅的な分析。
+   * 「具体的な改善内容」(最大3件)とは別に、件数の上限なく全件を返す。
+   */
+  sectionAudit: PremiumSectionAudit;
 };
 
 export type ShopImprovementReport = {
@@ -478,36 +484,6 @@ function buildContentSnapshot(
   };
 }
 
-function buildMissingFields(content: ContentSnapshot): string[] {
-  const missing: string[] = [];
-  if (!content.hasMainImage) missing.push("メイン画像");
-  if (content.storeImageCount < STORE_IMAGE_TARGET) {
-    missing.push(
-      `店内画像（現在${content.storeImageCount}枚 / 目安${STORE_IMAGE_TARGET}枚以上）`,
-    );
-  }
-  if (content.introductionLength < INTRO_LENGTH_TARGET) {
-    missing.push(
-      `紹介文（現在${content.introductionLength}文字 / 目安${INTRO_LENGTH_TARGET}文字以上）`,
-    );
-  }
-  if (!content.hasDescription) missing.push("「どんなお店？」");
-  if (!content.hasSalary) missing.push("時給");
-  if (content.benefitCount < BENEFIT_TARGET) {
-    missing.push(
-      `待遇項目（現在${content.benefitCount}件 / 目安${BENEFIT_TARGET}件以上）`,
-    );
-  }
-  if (content.girlReview.total === 0) missing.push("女の子の口コミ");
-  if (!content.hasLineUrl) missing.push("LINE応募URL");
-  if (!content.hasPhone) missing.push("電話番号");
-  if (content.snsCount === 0) missing.push("SNSリンク");
-  if (!content.hasBusinessHours) missing.push("営業時間");
-  if (!content.hasAccess) missing.push("アクセス");
-  if (!content.hasAgeGroup) missing.push("キャスト年齢");
-  return missing;
-}
-
 function detectFunnelStage(
   current: ImprovementMetrics,
   rates: ImprovementRates,
@@ -636,9 +612,18 @@ function buildAdvices(input: {
   const candidates: ImprovementAdvice[] = [];
   const usedCategories = new Set<string>();
 
-  const push = (category: string, advice: ImprovementAdvice) => {
-    if (usedCategories.has(category)) return;
-    usedCategories.add(category);
+  /**
+   * 同じ論点（画像・口コミ・給与・紹介文など）の提案は1件だけにする。
+   * topics には、その提案が扱う論点を指定する（省略時はカテゴリ自身）。
+   */
+  const push = (
+    category: string,
+    advice: ImprovementAdvice,
+    topics: string[] = [category],
+  ) => {
+    const keys = [...new Set([category, ...topics])];
+    if (keys.some((key) => usedCategories.has(key))) return;
+    for (const key of keys) usedCategories.add(key);
     candidates.push(advice);
   };
 
@@ -935,7 +920,12 @@ function buildAdvices(input: {
         reason: zeroApply
           ? `詳細は見られているが応募が0件で、${missingBits.join("・")}が不足しているため`
           : `詳細閲覧後の応募率が低く、${missingBits.join("・")}が不足しているため`,
-      });
+      }, [
+        ...(content.introductionLength < INTRO_LENGTH_TARGET
+          ? ["introduction"]
+          : []),
+        ...(!content.hasSalary ? ["salary"] : []),
+      ]);
     }
 
     if (content.benefitCount < BENEFIT_TARGET) {
@@ -1018,7 +1008,7 @@ function buildAdvices(input: {
         reason: zeroApply
           ? "詳細は見られているが応募が0件で、店内写真が不足しているため"
           : "詳細閲覧後の応募率が低く、店内写真が不足しているため",
-      });
+      }, ["store_images"]);
     }
 
     // 上記で十分な候補が無いときだけ一般提案
@@ -1225,8 +1215,16 @@ function buildAdvices(input: {
         })
       : candidates;
 
+  // 文言が同一の提案は1件にまとめる（論点の重複は push 側で除外済み）
+  const seenActions = new Set<string>();
   return sanitized
     .sort((a, b) => a.priority - b.priority || a.id.localeCompare(b.id))
+    .filter((advice) => {
+      const key = advice.action.trim();
+      if (seenActions.has(key)) return false;
+      seenActions.add(key);
+      return true;
+    })
     .slice(0, MAX_ADVICES);
 }
 
@@ -1468,8 +1466,7 @@ function buildComparison(
 
 function buildPremiumAnalysis(input: {
   goodPoints: string[];
-  advices: ImprovementAdvice[];
-  allCandidatesForMissing: string[];
+  sectionAudit: PremiumSectionAudit;
   funnel: FunnelStage;
   rates: ImprovementRates;
   current: ImprovementMetrics;
@@ -1478,8 +1475,7 @@ function buildPremiumAnalysis(input: {
 }): PremiumDetailedAnalysis {
   const {
     goodPoints,
-    advices,
-    allCandidatesForMissing,
+    sectionAudit,
     funnel,
     rates,
     current,
@@ -1547,23 +1543,12 @@ function buildPremiumAnalysis(input: {
     nextMetricsToWatch.push("詳細閲覧率", "応募率", "表示回数");
   }
 
-  // 表示順位1位のときは上位表示利用を提案文に絶対含めない（二重チェック）
-  const safeAdvices = advices.filter((advice) => {
-    if (listing.districtRank != null && listing.districtRank <= 3) {
-      return !/上位表示/.test(advice.action) && !/上位表示/.test(advice.issue);
-    }
-    return true;
-  });
-
   return {
     strengths: goodPoints.slice(0, 3),
     mainChallenge,
-    priorityFixes: safeAdvices.map((a) => a.action),
     peerGaps,
     nextMetricsToWatch: [...new Set(nextMetricsToWatch)].slice(0, 4),
-    prioritizedAdvices: safeAdvices,
-    topPriorityAction: safeAdvices[0]?.action ?? null,
-    missingFields: allCandidatesForMissing,
+    sectionAudit,
   };
 }
 
@@ -1727,7 +1712,7 @@ export async function buildShopImprovementReport(
   const ranges = getReportMonthRanges(referenceDate);
 
   // monthly は旧「アクセス・応募分析」と同じ集計関数を使う（集計方法は変更しない）
-  const [eventsResult, jobResult, monthly] = await Promise.all([
+  const [eventsResult, jobResult, monthly, fullJobResult] = await Promise.all([
     supabase
       .from("job_analytics_events")
       .select("event_type, session_id, created_at")
@@ -1741,10 +1726,17 @@ export async function buildShopImprovementReport(
       .eq("id", jobId)
       .maybeSingle(),
     fetchJobMonthlyAnalytics(supabase, jobId),
+    // プレミアムの詳細分析用：求人詳細ページに表示される全項目の最新値
+    plan === "premium"
+      ? supabase.from("jobs").select("*").eq("id", jobId).maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
   ]);
 
   if (eventsResult.error) throw eventsResult.error;
   if (jobResult.error) throw jobResult.error;
+  if (fullJobResult.error) throw fullJobResult.error;
+  const fullJobRow = (fullJobResult.data ??
+    null) as Parameters<typeof rowToJob>[0] | null;
 
   const rows = (eventsResult.data ?? []) as AnalyticsEventRow[];
   const currentStart = new Date(ranges.currentStartIso).getTime();
@@ -1764,15 +1756,15 @@ export async function buildShopImprovementReport(
   const jobRow = (jobResult.data as unknown as JobContentRow | null) ?? null;
 
   let girlReview: GirlReviewSnapshot = EMPTY_GIRL_REVIEW;
+  let auditReviews: AuditReviewRow[] = [];
   try {
     const { data: reviewRows, error: reviewError } = await supabase
       .from("job_girl_reviews")
-      .select("category, rating")
+      .select("category, rating, comment, created_at")
       .eq("job_id", jobId);
     if (!reviewError) {
-      girlReview = buildGirlReviewSnapshot(
-        (reviewRows ?? []) as Array<{ category: string; rating: number }>,
-      );
+      auditReviews = (reviewRows ?? []) as AuditReviewRow[];
+      girlReview = buildGirlReviewSnapshot(auditReviews);
     }
   } catch {
     // job_girl_reviews 未作成時は legacy cast_voices 件数のみで判定
@@ -1870,6 +1862,21 @@ export async function buildShopImprovementReport(
 
   const isPremium = plan === "premium";
 
+  // プレミアム限定：求人詳細ページ全体の網羅的な分析（登録済みの最新内容を参照）
+  const sectionAudit: PremiumSectionAudit | null =
+    isPremium && fullJobRow
+      ? buildPremiumSectionAudit({
+          job: rowToJob(fullJobRow),
+          reviews: auditReviews,
+          mainImage,
+          metrics: {
+            impressions: current.impressions,
+            detailClickRate: rates.detailClickRate,
+          },
+          topAdviceIds: advices.map((advice) => advice.id),
+        })
+      : null;
+
   return {
     jobId,
     plan,
@@ -1889,11 +1896,10 @@ export async function buildShopImprovementReport(
     actions: advices.map((advice) => advice.action),
     peerComparison,
     listingContext,
-    premium: isPremium
+    premium: sectionAudit
       ? buildPremiumAnalysis({
           goodPoints,
-          advices,
-          allCandidatesForMissing: buildMissingFields(content),
+          sectionAudit,
           funnel,
           rates,
           current,

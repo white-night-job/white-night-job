@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { MonthlyApplicationChart } from "@/components/MonthlyApplicationChart";
 import { ShopMonthlyImpressionBarChart } from "@/components/ShopMonthlyImpressionBarChart";
 import type { MonthlyApplicationBucket } from "@/lib/job-applications";
@@ -11,6 +11,7 @@ import type {
   ShopLightAnalyticsSummary,
 } from "@/lib/shop-improvement-report";
 import type { JobPlan } from "@/lib/job-plan";
+import type { PremiumSectionAudit } from "@/lib/shop-premium-audit";
 
 type ApiResponse = {
   report?: ReportPayload;
@@ -215,6 +216,100 @@ function ConcreteAdviceList({
         </li>
       ))}
     </ol>
+  );
+}
+
+function AuditField({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="mt-1.5">
+      <p className="text-[11px] font-medium text-muted">{label}</p>
+      <p className="text-sm leading-relaxed text-charcoal">{children}</p>
+    </div>
+  );
+}
+
+/** プレミアム限定：求人詳細ページ全体の詳細分析（件数の上限なし） */
+function SectionAuditView({ audit }: { audit: PremiumSectionAudit }) {
+  const { items, sections, counts } = audit;
+
+  return (
+    <div>
+      <p className="text-xs font-medium text-muted">
+        求人詳細ページの項目別分析
+      </p>
+      <p className="mt-1 text-xs leading-relaxed text-muted">
+        登録されている求人情報をもとに、求人詳細ページの各セクションを確認しています。
+        件数の上限はありません。
+      </p>
+
+      <ul className="mt-2 flex flex-wrap gap-1.5">
+        {sections.map((section) => (
+          <li
+            key={section.key}
+            className={`rounded-full border px-2.5 py-1 text-xs ${
+              section.itemCount > 0
+                ? "border-amber-300/70 bg-amber-50 text-amber-900"
+                : "border-[#047a3b]/25 bg-[#047a3b]/5 text-[#047a3b]"
+            }`}
+          >
+            {section.label}
+            {section.itemCount > 0 ? `：${section.itemCount}件` : "：問題なし"}
+          </li>
+        ))}
+      </ul>
+
+      {items.length === 0 ? (
+        <p className="mt-3 text-sm text-muted">
+          登録内容から指摘できる不足・不備は見つかりませんでした。
+        </p>
+      ) : (
+        <>
+          <p className="mt-3 text-xs text-muted">
+            改善項目 {counts.total}件（優先度 高{counts.high} / 中{counts.medium}{" "}
+            / 低{counts.low}）
+          </p>
+          <ol className="mt-2 space-y-3">
+            {items.map((item, index) => (
+              <li
+                key={item.id}
+                className="rounded-xl border border-gold/20 bg-white p-3.5"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gold/20 text-xs font-semibold text-gold-dark">
+                    {index + 1}
+                  </span>
+                  <span className="rounded-full border border-gold/30 bg-ivory/60 px-2 py-0.5 text-[11px] font-medium text-charcoal">
+                    {item.section}
+                  </span>
+                  <span
+                    className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${PRIORITY_TONE[item.priorityLevel]}`}
+                  >
+                    優先度：{PRIORITY_LABEL[item.priorityLevel]}
+                  </span>
+                </div>
+                <AuditField label="現在の問題点">{item.problem}</AuditField>
+                <AuditField label="具体的な改善方法">
+                  {item.improvement}
+                </AuditField>
+                <AuditField label="改善する理由">{item.reason}</AuditField>
+                <AuditField label="期待できる効果">{item.effect}</AuditField>
+                {item.inTopAdvice && (
+                  <p className="mt-2 text-[11px] leading-relaxed text-muted">
+                    ※ 「具体的な改善内容」でも優先課題として取り上げています。
+                  </p>
+                )}
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+    </div>
   );
 }
 
@@ -610,31 +705,6 @@ export function ShopImprovementReport({
 
                 <div>
                   <p className="text-xs font-medium text-muted">
-                    優先して直す項目
-                  </p>
-                  {premium.priorityFixes?.length ? (
-                    <ol className="mt-2 space-y-2">
-                      {premium.priorityFixes.map((fix, index) => (
-                        <li
-                          key={`${index}-${fix.slice(0, 24)}`}
-                          className="flex gap-2.5 rounded-lg bg-white p-3 text-sm leading-relaxed text-charcoal"
-                        >
-                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gold/20 text-xs font-semibold text-gold-dark">
-                            {index + 1}
-                          </span>
-                          <span>{fix}</span>
-                        </li>
-                      ))}
-                    </ol>
-                  ) : (
-                    <p className="mt-1 text-sm text-muted">
-                      優先して直す項目はありません。
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <p className="text-xs font-medium text-muted">
                     競合平均との差
                   </p>
                   {premium.peerGaps?.length ? (
@@ -671,27 +741,7 @@ export function ShopImprovementReport({
                   </ul>
                 </div>
 
-                <div>
-                  <p className="text-xs font-medium text-muted">
-                    求人情報の未入力・不足項目
-                  </p>
-                  {premium.missingFields.length === 0 ? (
-                    <p className="mt-1 text-sm text-muted">
-                      すべての項目が入力済みです。
-                    </p>
-                  ) : (
-                    <ul className="mt-2 flex flex-wrap gap-1.5">
-                      {premium.missingFields.map((field) => (
-                        <li
-                          key={field}
-                          className="rounded-full border border-amber-300/70 bg-amber-50 px-2.5 py-1 text-xs text-amber-900"
-                        >
-                          {field}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
+                <SectionAuditView audit={premium.sectionAudit} />
               </div>
             )}
           </div>
