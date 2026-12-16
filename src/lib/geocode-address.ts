@@ -11,8 +11,8 @@ export type GeocodeResult = GeoPoint & {
   placeId?: string;
 };
 
-/** 店舗周辺の道路・建物が分かる初期ズーム */
-export const JOB_MAP_DEFAULT_ZOOM = 17;
+/** 店舗周辺の道路・建物が分かる初期ズーム（17〜18） */
+export const JOB_MAP_DEFAULT_ZOOM = 18;
 
 type CacheEntry = {
   point: GeoPoint | null;
