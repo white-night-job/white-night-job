@@ -9,6 +9,7 @@ import {
   shopPayloadToRow,
   validateShopJobPayload,
 } from "@/lib/shop-job-db";
+import { scheduleImprovementReportWarm } from "@/lib/shop-improvement-report-service";
 import { invalidateShopScopedCache } from "@/lib/shop-scoped-cache";
 import { isJobSoftDeleted } from "@/lib/job-soft-delete";
 import { createSupabaseAdmin } from "@/lib/supabase";
@@ -168,6 +169,8 @@ export async function PATCH(request: Request) {
 
     invalidateShopScopedCache(jobId);
     revalidateTag(`job-detail:${jobId}`);
+    // 次に開いたときに分析結果がすぐ表示できるよう、保存後にバックグラウンドで再分析する
+    scheduleImprovementReportWarm(jobId);
 
     const before = previous ? rowToJob(previous) : null;
     const after = rowToJob(data);

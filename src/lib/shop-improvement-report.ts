@@ -1786,11 +1786,17 @@ export async function buildShopImprovementReport(
   jobId: string,
   plan: JobPlan,
   referenceDate = new Date(),
+  options: {
+    /** メイン画像のAI評価結果を保存・再利用する（同じ画像を再評価しない） */
+    cache?: { supabase: SupabaseClient; jobId: string };
+  } = {},
 ): Promise<ShopImprovementReport> {
   const ranges = getReportMonthRanges(referenceDate);
 
-  // monthly は旧「アクセス・応募分析」と同じ集計関数を使う（集計方法は変更しない）
-  const [eventsResult, jobResult, monthly, fullJobResult] = await Promise.all([
+  // 独立したクエリはすべて並列で実行する。
+  // monthly は旧「アクセス・応募分析」と同じ集計関数を使う（集計方法は変更しない）。
+  // 求人は1回の取得（全項目）で、改善分析用の列とプレミアム詳細分析用の全項目の両方を賄う。
+  const [eventsResult, fullJobResult, monthly, reviewResult] = await Promise.all([
     supabase
       .from("job_analytics_events")
       .select("event_type, session_id, created_at")
@@ -1798,18 +1804,21 @@ export async function buildShopImprovementReport(
       .eq("is_internal", false)
       .gte("created_at", ranges.previousStartIso)
       .lt("created_at", ranges.currentEndIso),
-    supabase
-      .from("jobs")
-      .select(IMPROVEMENT_JOB_COLUMNS)
-      .eq("id", jobId)
-      .maybeSingle(),
-    fetchJobMonthlyAnalytics(supabase, jobId),
-    // プレミアムの詳細分析用：求人詳細ページに表示される全項目の最新値
     supabase.from("jobs").select("*").eq("id", jobId).maybeSingle(),
+    fetchJobMonthlyAnalytics(supabase, jobId),
+    Promise.resolve(
+      supabase
+        .from("job_girl_reviews")
+        .select("category, rating, comment, created_at")
+        .eq("job_id", jobId),
+    ).then(
+      (result) => result,
+      // job_girl_reviews 未作成時は legacy cast_voices 件数のみで判定
+      () => ({ data: null, error: new Error("job_girl_reviews unavailable") }),
+    ),
   ]);
 
   if (eventsResult.error) throw eventsResult.error;
-  if (jobResult.error) throw jobResult.error;
   if (fullJobResult.error) throw fullJobResult.error;
   const fullJobRow = (fullJobResult.data ??
     null) as Parameters<typeof rowToJob>[0] | null;
@@ -1829,21 +1838,14 @@ export async function buildShopImprovementReport(
   const rates = toRates(current);
   const previousRates = toRates(previous);
 
-  const jobRow = (jobResult.data as unknown as JobContentRow | null) ?? null;
+  // 全項目取得した行から、改善分析で使う列を参照する（列の値は従来と同一）
+  const jobRow = (fullJobResult.data as unknown as JobContentRow | null) ?? null;
 
   let girlReview: GirlReviewSnapshot = EMPTY_GIRL_REVIEW;
   let auditReviews: AuditReviewRow[] = [];
-  try {
-    const { data: reviewRows, error: reviewError } = await supabase
-      .from("job_girl_reviews")
-      .select("category, rating, comment, created_at")
-      .eq("job_id", jobId);
-    if (!reviewError) {
-      auditReviews = (reviewRows ?? []) as AuditReviewRow[];
-      girlReview = buildGirlReviewSnapshot(auditReviews);
-    }
-  } catch {
-    // job_girl_reviews 未作成時は legacy cast_voices 件数のみで判定
+  if (!reviewResult.error) {
+    auditReviews = (reviewResult.data ?? []) as AuditReviewRow[];
+    girlReview = buildGirlReviewSnapshot(auditReviews);
   }
 
   const content = buildContentSnapshot(jobRow, girlReview);
@@ -1865,6 +1867,7 @@ export async function buildShopImprovementReport(
       imageUrl: jobRow?.image_url,
       jobType: jobRow?.job_type,
       shopTitle: jobRow?.title,
+      cache: options.cache,
       forceReviewWhenUnevaluable:
         zeroApplyWithTraffic ||
         (current.impressions >= MIN_IMPRESSIONS_FOR_DETAIL_RATE &&

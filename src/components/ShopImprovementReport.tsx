@@ -12,9 +12,14 @@ import {
   TrendingUp,
   Wrench,
 } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { MonthlyApplicationChart } from "@/components/MonthlyApplicationChart";
 import { ShopMonthlyImpressionBarChart } from "@/components/ShopMonthlyImpressionBarChart";
+import {
+  fetchImprovementReport,
+  readCachedImprovementReport,
+  writeCachedImprovementReport,
+} from "@/lib/improvement-report-client";
 import type { MonthlyApplicationBucket } from "@/lib/job-applications";
 import type {
   AdvicePriorityLevel,
@@ -25,12 +30,6 @@ import type {
 import type { JobPlan } from "@/lib/job-plan";
 import type { PremiumSectionAudit } from "@/lib/shop-premium-audit";
 
-type ApiResponse = {
-  report?: ReportPayload;
-  light?: ShopLightAnalyticsSummary;
-  message?: string;
-};
-
 type ShopImprovementReportProps = {
   /** 月間応募数グラフ用。ダッシュボードが deferred API で取得済みのデータを受け取り、二重取得しない。 */
   monthlyApplications: MonthlyApplicationBucket[];
@@ -38,6 +37,8 @@ type ShopImprovementReportProps = {
   /** 見出しの初期表示用。実際の表示内容はサーバーのプラン判定（APIレスポンス）に従う。 */
   lightPlan: boolean;
   jobPlan: JobPlan;
+  /** 前回の分析結果を即表示するための保存キー（店舗ごと）。未確定の間は null。 */
+  jobId?: string | null;
 };
 
 const REPORT_LOAD_ERROR_MESSAGE =
@@ -755,54 +756,92 @@ export function ShopImprovementReport({
   monthlyApplicationsLoading,
   lightPlan,
   jobPlan,
+  jobId,
 }: ShopImprovementReportProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [report, setReport] = useState<ReportPayload | null>(null);
   const [light, setLight] = useState<ShopLightAnalyticsSummary | null>(null);
+  /** サーバーから最新の結果を受け取ったか（保存済みの結果で上書きしないため） */
+  const receivedFreshRef = useRef(false);
+  /** 画面に何か表示済みか（取得失敗時に表示を消さないため） */
+  const hasContentRef = useRef(false);
 
+  // 最新の結果をサーバーから取得する。取得は1本にまとめ、
+  // 更新中（stale）の場合は少し待って再取得し、最新の分析結果に入れ替える。
   useEffect(() => {
     let cancelled = false;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    let retries = 0;
 
-    void (async () => {
+    const load = async (force: boolean) => {
       try {
-        const response = await fetch("/api/shop-dashboard/improvement-report", {
-          cache: "no-store",
-          credentials: "include",
-        });
-        const body = (await response.json()) as ApiResponse;
+        const response = await fetchImprovementReport({ force });
         if (cancelled) return;
 
-        if (!response.ok || (!body.report && !body.light)) {
+        if (!response.ok || (!response.report && !response.light)) {
           // 401/403 はプラン案内など店舗向け文言をそのまま表示。
           // それ以外（DBエラー等）は固定メッセージにし、英語の詳細は出さない。
-          if (response.status === 401 || response.status === 403) {
-            setError(body.message ?? REPORT_LOAD_ERROR_MESSAGE);
-          } else {
-            setError(REPORT_LOAD_ERROR_MESSAGE);
+          const authError = response.status === 401 || response.status === 403;
+          if (authError || !hasContentRef.current) {
+            setError(
+              authError
+                ? (response.message ?? REPORT_LOAD_ERROR_MESSAGE)
+                : REPORT_LOAD_ERROR_MESSAGE,
+            );
+            setReport(null);
+            setLight(null);
+            hasContentRef.current = false;
           }
-          setReport(null);
-          setLight(null);
           return;
         }
-        setReport(body.report ?? null);
-        setLight(body.report ? null : (body.light ?? null));
+        receivedFreshRef.current = true;
+        hasContentRef.current = true;
+        setReport(response.report ?? null);
+        setLight(response.report ? null : (response.light ?? null));
         setError("");
+        writeCachedImprovementReport({
+          report: response.report,
+          light: response.light,
+        });
+
+        if (response.stale && retries < 3) {
+          retries += 1;
+          retryTimer = setTimeout(() => void load(true), 3000);
+        }
       } catch (err) {
         if (cancelled) return;
-        setReport(null);
-        setLight(null);
         console.error("[ShopImprovementReport] fetch failed", err);
-        setError(REPORT_LOAD_ERROR_MESSAGE);
+        if (!hasContentRef.current) {
+          setReport(null);
+          setLight(null);
+          setError(REPORT_LOAD_ERROR_MESSAGE);
+        }
       } finally {
         if (!cancelled) setLoading(false);
       }
-    })();
+    };
+
+    void load(false);
 
     return () => {
       cancelled = true;
+      if (retryTimer) clearTimeout(retryTimer);
     };
   }, []);
+
+  // 前回の結果が保存されていれば、取得完了を待たずに先に表示する（再訪問時の即時表示）。
+  // 別プラン・別月の結果は使わないため、プラン対象外の内容は表示されない。
+  useEffect(() => {
+    if (!jobId || receivedFreshRef.current || hasContentRef.current) return;
+    const cached = readCachedImprovementReport(jobId, jobPlan);
+    if (!cached) return;
+    hasContentRef.current = true;
+    setReport(cached.report ?? null);
+    setLight(cached.report ? null : (cached.light ?? null));
+    setError("");
+    setLoading(false);
+  }, [jobId, jobPlan]);
 
   const premium = report?.premium ?? null;
   const isLightPlan = jobPlan === "light";

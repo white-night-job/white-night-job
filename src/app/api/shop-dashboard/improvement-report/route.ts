@@ -1,25 +1,24 @@
 import { NextResponse } from "next/server";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
 import { getErrorMessage } from "@/lib/api-error";
-import { getPlanFeatures, parseJobPlan } from "@/lib/job-plan";
+import { getPlanFeatures } from "@/lib/job-plan";
 import { getAuthenticatedShopJobId } from "@/lib/shop-auth";
 import {
   getShopScopedCache,
   setShopScopedCache,
 } from "@/lib/shop-scoped-cache";
 import {
-  buildShopImprovementReport,
   buildShopLightAnalyticsSummary,
-  getReportMonthRanges,
-  type ShopImprovementReport,
   type ShopLightAnalyticsSummary,
 } from "@/lib/shop-improvement-report";
+import {
+  loadReportContext,
+  REPORT_CACHE_TTL_MS,
+  resolveImprovementReport,
+} from "@/lib/shop-improvement-report-service";
 import { createSupabaseAdmin } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
-
-/** 当月データの再集計は数時間単位で十分。求人更新時はキャッシュが破棄される。 */
-const REPORT_CACHE_TTL_MS = 3 * 60 * 60 * 1000;
 
 const REPORT_LOAD_ERROR_MESSAGE =
   "レポートを読み込めませんでした。時間をおいて再度お試しください";
@@ -30,6 +29,8 @@ const REPORT_LOAD_ERROR_MESSAGE =
  * - 管理者は ?jobId= で全店舗を確認可能
  * - プラン判定はサーバー側で行う。ライトには簡易集計（light）と
  *   表示回数の月別推移のみを返し、改善レポート（report）は返さない
+ * - 改善レポートは前回の分析結果を優先して返し、求人・口コミの更新後や
+ *   期限切れの場合は前回結果を即返してバックグラウンドで再分析する
  */
 async function isAdminSafe(): Promise<boolean> {
   // ADMIN_PASSWORD 未設定の環境では例外になるため、店舗判定を止めない。
@@ -41,8 +42,11 @@ async function isAdminSafe(): Promise<boolean> {
 }
 
 export async function GET(request: Request) {
-  const shopJobId = await getAuthenticatedShopJobId();
-  const isAdmin = await isAdminSafe();
+  const startedAt = Date.now();
+  const [shopJobId, isAdmin] = await Promise.all([
+    getAuthenticatedShopJobId(),
+    isAdminSafe(),
+  ]);
 
   const requestedJobId = new URL(request.url).searchParams.get("jobId")?.trim();
   const jobId = isAdmin && requestedJobId ? requestedJobId : shopJobId;
@@ -56,19 +60,12 @@ export async function GET(request: Request) {
 
   try {
     const supabase = createSupabaseAdmin();
-    const { data: jobRow, error: jobError } = await supabase
-      .from("jobs")
-      .select("plan, updated_at")
-      .eq("id", jobId)
-      .maybeSingle();
-
-    if (jobError) throw jobError;
-    if (!jobRow) {
+    // プラン・更新時刻（求人／口コミ）を並列で取得
+    const context = await loadReportContext(supabase, jobId);
+    if (!context) {
       return NextResponse.json({ message: "求人が見つかりません。" }, { status: 404 });
     }
-
-    const plan = parseJobPlan(jobRow.plan);
-    const { monthKey } = getReportMonthRanges();
+    const { plan, monthKey } = context;
 
     // ライトは簡易集計＋表示回数の月別推移のみ。詳細クリック・改善レポートは
     // サーバー側で返さないため、APIを直接呼んでも取得できない。
@@ -87,33 +84,21 @@ export async function GET(request: Request) {
       return NextResponse.json({ light, cache: "miss" });
     }
 
-    // 求人情報・口コミが更新されたら、更新後の内容で再分析する（キャッシュキーに更新時刻を含める）
-    let latestReviewAt = "";
-    try {
-      const { data: latestReview } = await supabase
-        .from("job_girl_reviews")
-        .select("updated_at")
-        .eq("job_id", jobId)
-        .order("updated_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      latestReviewAt = String(latestReview?.updated_at ?? "");
-    } catch {
-      // job_girl_reviews 未作成時は求人の更新時刻のみで判定
-    }
-    const contentVersion = `${jobRow.updated_at ?? ""}|${latestReviewAt}`;
+    const resolved = await resolveImprovementReport(supabase, jobId, context);
+    const totalMs = Date.now() - startedAt;
+    console.info("[shop-dashboard/improvement-report]", {
+      jobId,
+      cache: resolved.cache,
+      totalMs,
+    });
 
-    // v7: 具体的な改善内容は、求人詳細の未入力・不足・不備を優先して抽出
-    const cacheKey = `shop-improvement-report:v7:${jobId}:${monthKey}:${plan}:${contentVersion}`;
-    const cached = getShopScopedCache<ShopImprovementReport>(cacheKey, jobId);
-    if (cached) {
-      return NextResponse.json({ report: cached, cache: "hit" });
-    }
-
-    const report = await buildShopImprovementReport(supabase, jobId, plan);
-    setShopScopedCache(cacheKey, jobId, report, REPORT_CACHE_TTL_MS);
-
-    return NextResponse.json({ report, cache: "miss" });
+    return NextResponse.json({
+      report: resolved.report,
+      cache: resolved.cache,
+      // true の場合は前回の分析結果。バックグラウンドで更新中
+      stale: resolved.stale,
+      timings: { totalMs, cache: resolved.cache },
+    });
   } catch (error) {
     // DBエラー等の詳細はサーバーログのみ。店舗側には固定の日本語メッセージを返す。
     console.error("[shop-dashboard/improvement-report]", {

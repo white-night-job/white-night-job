@@ -6,6 +6,7 @@ import {
   updateGirlReviewContent,
 } from "@/lib/girl-reviews-db";
 import { getAuthenticatedShopJobId } from "@/lib/shop-auth";
+import { scheduleImprovementReportWarm } from "@/lib/shop-improvement-report-service";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +39,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     if (!review) {
       return NextResponse.json({ message: "口コミが見つかりません。" }, { status: 404 });
     }
+    scheduleImprovementReportWarm(jobId);
     return NextResponse.json({ review });
   } catch (error) {
     return NextResponse.json(
@@ -63,6 +65,7 @@ export async function DELETE(_request: Request, context: RouteContext) {
     if (!deleted) {
       return NextResponse.json({ message: "口コミが見つかりません。" }, { status: 404 });
     }
+    scheduleImprovementReportWarm(jobId);
     return NextResponse.json({ ok: true });
   } catch (error) {
     return NextResponse.json(

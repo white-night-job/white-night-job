@@ -54,39 +54,48 @@ export async function GET() {
   try {
     const supabase = createSupabaseAdmin();
 
-    let applicationRows: ApplicationRow[] = [];
-    const appsStarted = Date.now();
-    try {
-      applicationRows = await fetchApplicationRowsForJob(supabase, jobId, {
-        sinceIso: twelveMonthsAgoIso(),
-      });
-    } catch (error) {
-      console.error("[shop-dashboard/deferred] applications failed", error);
-      applicationRows = [];
-    }
-    timings.applicationsMs = Date.now() - appsStarted;
-
-    let newJobNotifyCount = 0;
-    let pickupNotifyCount = 0;
-    const notifyStarted = Date.now();
-    try {
-      const { data: jobRow, error: jobError } = await supabase
-        .from("jobs")
-        .select("*")
-        .eq("id", jobId)
-        .maybeSingle();
-
-      if (jobError) throw jobError;
-      if (jobRow) {
-        const job = rowToJob(jobRow);
-        const counts = await countMatchingNotifyRecipients(job);
-        newJobNotifyCount = counts.newJobNotifyCount;
-        pickupNotifyCount = counts.pickupNotifyCount;
+    // 応募履歴と通知予定人数は独立しているため同時に取得する
+    const applicationsTask = (async (): Promise<ApplicationRow[]> => {
+      const started = Date.now();
+      try {
+        return await fetchApplicationRowsForJob(supabase, jobId, {
+          sinceIso: twelveMonthsAgoIso(),
+        });
+      } catch (error) {
+        console.error("[shop-dashboard/deferred] applications failed", error);
+        return [];
+      } finally {
+        timings.applicationsMs = Date.now() - started;
       }
-    } catch (error) {
-      console.error("[shop-dashboard/deferred] notify count failed", error);
-    }
-    timings.notifyMs = Date.now() - notifyStarted;
+    })();
+
+    const notifyTask = (async () => {
+      const started = Date.now();
+      try {
+        const { data: jobRow, error: jobError } = await supabase
+          .from("jobs")
+          .select("*")
+          .eq("id", jobId)
+          .maybeSingle();
+
+        if (jobError) throw jobError;
+        if (jobRow) {
+          const counts = await countMatchingNotifyRecipients(rowToJob(jobRow));
+          return {
+            newJobNotifyCount: counts.newJobNotifyCount,
+            pickupNotifyCount: counts.pickupNotifyCount,
+          };
+        }
+      } catch (error) {
+        console.error("[shop-dashboard/deferred] notify count failed", error);
+      } finally {
+        timings.notifyMs = Date.now() - started;
+      }
+      return { newJobNotifyCount: 0, pickupNotifyCount: 0 };
+    })();
+
+    const [applicationRows, { newJobNotifyCount, pickupNotifyCount }] =
+      await Promise.all([applicationsTask, notifyTask]);
     timings.totalMs = Date.now() - startedAt;
     console.info("[shop-dashboard/deferred]", { jobId, timings });
 

@@ -64,38 +64,83 @@ export async function GET() {
   try {
     const supabase = createSupabaseAdmin();
 
-    const districtStarted = Date.now();
-    const { data: jobRow, error: jobError } = await supabase
-      .from("jobs")
-      .select("id, district, published")
-      .eq("id", jobId)
-      .maybeSingle();
-    mark("jobMs", districtStarted);
+    // 独立した取得（求人の地区・応募数・表示回数・本日の上位表示回数）を同時に実行する。
+    // 順位の算出だけは地区が必要なため、その後に実行する。
+    const parallelStarted = Date.now();
+    const jobPromise = (async () => {
+      const started = Date.now();
+      const result = await supabase
+        .from("jobs")
+        .select("id, district, published")
+        .eq("id", jobId)
+        .maybeSingle();
+      mark("jobMs", started);
+      return result;
+    })();
+    const countsPromise = (async () => {
+      const started = Date.now();
+      try {
+        const [counts, impressions] = await Promise.all([
+          fetchApplicationCountsForJob(supabase, jobId),
+          countImpressionsForJob(supabase, jobId),
+        ]);
+        return { ok: true as const, counts, impressions };
+      } catch (error) {
+        console.error("[shop-dashboard/metrics] counts failed", error);
+        return { ok: false as const };
+      } finally {
+        mark("countsMs", started);
+      }
+    })();
+    const boostPromise = (async () => {
+      try {
+        return await countTodayBoosts(supabase, jobId);
+      } catch (error) {
+        console.error("[shop-dashboard/metrics] boost count failed", error);
+        return null;
+      }
+    })();
 
+    const { data: jobRow, error: jobError } = await jobPromise;
     if (jobError) throw jobError;
     if (!jobRow) {
       return NextResponse.json({ message: "求人が見つかりません。" }, { status: 404 });
     }
 
-    const metricsStarted = Date.now();
+    const rankPromise = (async () => {
+      const started = Date.now();
+      try {
+        return await fetchListingRanksForJob(
+          supabase,
+          jobId,
+          String(jobRow.district ?? ""),
+        );
+      } catch (error) {
+        console.error("[shop-dashboard/metrics] rank failed", error);
+        return null;
+      } finally {
+        mark("rankMs", started);
+      }
+    })();
+
+    const [countsResult, todayBoostCount, ranks] = await Promise.all([
+      countsPromise,
+      boostPromise,
+      rankPromise,
+    ]);
+    mark("parallelMs", parallelStarted);
+
     let applicationDetail = emptyApplicationDetail();
     let viewCount = 0;
-    try {
-      const [counts, impressions] = await Promise.all([
-        fetchApplicationCountsForJob(supabase, jobId),
-        countImpressionsForJob(supabase, jobId),
-      ]);
+    if (countsResult.ok) {
       applicationDetail = {
         ...emptyApplicationDetail(),
-        line: counts.line,
-        phone: counts.phone,
-        total: counts.total,
+        line: countsResult.counts.line,
+        phone: countsResult.counts.phone,
+        total: countsResult.counts.total,
       };
-      viewCount = impressions;
-    } catch (error) {
-      console.error("[shop-dashboard/metrics] counts failed", error);
+      viewCount = countsResult.impressions;
     }
-    mark("countsMs", metricsStarted);
 
     let sapporoRank: number | null = null;
     let sapporoTotal = 0;
@@ -105,21 +150,15 @@ export async function GET() {
     const boostLimit = DAILY_BOOST_LIMIT;
     const published = jobRow.published === true;
 
-    const rankStarted = Date.now();
-    try {
-      const [ranks, todayBoostCount] = await Promise.all([
-        fetchListingRanksForJob(supabase, jobId, String(jobRow.district ?? "")),
-        countTodayBoosts(supabase, jobId),
-      ]);
+    if (ranks) {
       sapporoRank = ranks.sapporoRank;
       sapporoTotal = ranks.sapporoTotal;
       districtRank = ranks.districtRank;
       districtTotal = ranks.districtTotal;
-      boostRemaining = Math.max(0, DAILY_BOOST_LIMIT - todayBoostCount);
-    } catch (error) {
-      console.error("[shop-dashboard/metrics] rank failed", error);
     }
-    mark("rankMs", rankStarted);
+    if (todayBoostCount != null) {
+      boostRemaining = Math.max(0, DAILY_BOOST_LIMIT - todayBoostCount);
+    }
 
     const payload: MetricsPayload = {
       applicationDetail,

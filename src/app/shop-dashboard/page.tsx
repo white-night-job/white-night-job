@@ -58,6 +58,10 @@ import {
   type JobType,
 } from "@/types/job";
 import { formatDistrictLabel } from "@/data/districts";
+import {
+  clearCachedImprovementReports,
+  fetchImprovementReport,
+} from "@/lib/improvement-report-client";
 import { ShopGirlReviewsManager } from "@/components/ShopGirlReviewsManager";
 import { ShopLineNotifyStatus } from "@/components/ShopLineNotifyStatus";
 import {
@@ -666,6 +670,20 @@ export default function ShopDashboardPage() {
     }
 
     void (async () => {
+      // 認証確認（shell）を待たずに、独立したデータ取得を同時に開始する。
+      // 各APIが自分で認証を確認するため、セキュリティ上の変化はない。
+      // 未ログインの場合は shell の失敗でログイン画面へ移動する。
+      void fetchImprovementReport().catch(() => undefined);
+      // 分析セクションのコードも先に読み込んでおく（表示時の待ちを減らす）
+      void import("@/components/ShopImprovementReport").catch(() => undefined);
+      const dataLoads = Promise.all([
+        loadMetrics(),
+        loadJobDetails().catch((error) => {
+          console.error("[shop-dashboard] job details failed", error);
+        }),
+        loadDeferredDashboard(),
+      ]);
+
       try {
         await loadShell();
         if (cancelled) return;
@@ -675,13 +693,7 @@ export default function ShopDashboardPage() {
           new URLSearchParams(window.location.search).get("restoreDraft") === "1";
         const pendingDraft = shouldRestoreDraft ? loadShopJobFormDraft() : null;
 
-        await Promise.all([
-          loadMetrics(),
-          loadJobDetails().catch((error) => {
-            console.error("[shop-dashboard] job details failed", error);
-          }),
-          loadDeferredDashboard(),
-        ]);
+        await dataLoads;
 
         if (cancelled) return;
 
@@ -803,6 +815,7 @@ export default function ShopDashboardPage() {
     } catch {
       // ignore
     }
+    clearCachedImprovementReports();
     if (adminView) {
       await fetch("/api/admin/exit-shop-view", {
         method: "POST",
@@ -2062,6 +2075,7 @@ export default function ShopDashboardPage() {
       {/* 表示内容のプラン判定はサーバー側（API）が行う。
           ライト＝簡易分析、スタンダード以上＝分析＋改善レポート。 */}
       <ShopImprovementReport
+        jobId={jobId}
         monthlyApplications={monthlyApplicationStats}
         monthlyApplicationsLoading={deferredLoading}
         lightPlan={!analyticsEnabled}

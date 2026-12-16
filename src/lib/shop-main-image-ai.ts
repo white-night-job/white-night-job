@@ -1,5 +1,8 @@
+import { createHash } from "crypto";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import OpenAI from "openai";
 import { isOpenAiConfigured } from "@/lib/chat/ai-responder";
+import { readAnalysisCache, writeAnalysisCache } from "@/lib/shop-analysis-cache";
 
 export type MainImageQuality = "good" | "weak" | "poor" | "missing";
 
@@ -15,6 +18,18 @@ export type MainImageAssessment = {
 };
 
 const MODEL = "gpt-4o-mini";
+
+const assessmentMemory = new Map<string, MainImageAssessment>();
+
+function rememberAssessment(key: string, value: MainImageAssessment): void {
+  assessmentMemory.delete(key);
+  assessmentMemory.set(key, value);
+  while (assessmentMemory.size > 200) {
+    const oldest = assessmentMemory.keys().next().value;
+    if (oldest === undefined) break;
+    assessmentMemory.delete(oldest);
+  }
+}
 
 const SYSTEM_PROMPT = `あなたは夜職求人サイトの求人トップ画像（メイン画像）評価AIです。
 求職者（女の子）が一覧で最初に見る1枚として適切かを判定してください。
@@ -202,6 +217,8 @@ export async function evaluateShopMainImage(input: {
   shopTitle?: string | null;
   /** 詳細はあるが応募0など、画像見直しを強めに勧めるべき状況 */
   forceReviewWhenUnevaluable?: boolean;
+  /** 指定すると、AI評価結果を保存して同じ画像・条件では再評価しない */
+  cache?: { supabase: SupabaseClient; jobId: string };
 }): Promise<MainImageAssessment> {
   const imageUrl = normalizeImageUrl(String(input.imageUrl ?? ""));
   if (!imageUrl) return missingAssessment();
@@ -212,12 +229,45 @@ export async function evaluateShopMainImage(input: {
     });
   }
 
+  // 評価結果は「画像URL・業種・店名」が同じなら変わらないため再利用する。
+  // （OpenAI Vision の呼び出しは数秒かかる。AI評価に成功した結果のみ保存する）
+  const cacheKey = createHash("sha1")
+    .update(`${MODEL}|${imageUrl}|${input.jobType ?? ""}|${input.shopTitle ?? ""}`)
+    .digest("hex");
+  const inMemory = assessmentMemory.get(cacheKey);
+  if (inMemory) return inMemory;
+
+  if (input.cache) {
+    const persisted = await readAnalysisCache<MainImageAssessment>(
+      input.cache.supabase,
+      input.cache.jobId,
+      "main-image",
+      "default",
+    );
+    if (persisted && persisted.contentVersion === cacheKey && persisted.payload) {
+      rememberAssessment(cacheKey, persisted.payload);
+      return persisted.payload;
+    }
+  }
+
   try {
-    return await evaluateWithOpenAi({
+    const assessment = await evaluateWithOpenAi({
       imageUrl,
       jobType: input.jobType,
       shopTitle: input.shopTitle,
     });
+    rememberAssessment(cacheKey, assessment);
+    if (input.cache) {
+      await writeAnalysisCache(
+        input.cache.supabase,
+        input.cache.jobId,
+        "main-image",
+        "default",
+        cacheKey,
+        assessment,
+      );
+    }
+    return assessment;
   } catch (error) {
     console.error("[shop-main-image-ai] OpenAI failed, using fallback", error);
     return fallbackPresentAssessment({

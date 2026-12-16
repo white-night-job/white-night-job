@@ -6,6 +6,7 @@ import {
 } from "@/lib/girl-reviews-db";
 import { validateGirlReviewContentInput } from "@/lib/girl-reviews";
 import { getAuthenticatedShopJobId } from "@/lib/shop-auth";
+import { scheduleImprovementReportWarm } from "@/lib/shop-improvement-report-service";
 
 export const dynamic = "force-dynamic";
 
@@ -44,6 +45,7 @@ export async function POST(request: Request) {
     }
 
     const review = await createGirlReview(jobId, validated.value);
+    scheduleImprovementReportWarm(jobId);
     return NextResponse.json({ review }, { status: 201 });
   } catch (error) {
     return NextResponse.json(
