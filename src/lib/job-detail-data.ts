@@ -1,7 +1,12 @@
 import { unstable_cache } from "next/cache";
 import { getErrorMessage } from "@/lib/api-error";
 import { rowToJob } from "@/lib/job-db";
-import { resolveJobMap } from "@/lib/job-map";
+import { encodeMapCacheMeta } from "@/lib/geocode-address";
+import {
+  getValidStoredMapResult,
+  isStoredMapUnresolved,
+  resolveJobMap,
+} from "@/lib/job-map";
 import { excludeSoftDeletedJobs } from "@/lib/job-soft-delete";
 import { createSupabaseAdmin } from "@/lib/supabase";
 import type { Job } from "@/types/job";
@@ -130,8 +135,13 @@ async function fetchPublishedJobDetailUncached(id: string): Promise<Job | null> 
 
     const job = rowToJob(data as unknown as Parameters<typeof rowToJob>[0]);
 
-    // 座標未保存の既存店舗: 初回表示時に解決してキャッシュ（以降は再取得しない）
-    if (job.address?.trim() && (job.mapLat == null || job.mapLng == null)) {
+    // 確定済みの座標が無い店舗: 初回表示時に住所から判定して保存（以降は再取得しない）。
+    // 旧方式で自動保存された座標（判定方式の記録なし）は信用せず再判定する。
+    if (
+      job.address?.trim() &&
+      !getValidStoredMapResult(job) &&
+      !isStoredMapUnresolved(job)
+    ) {
       try {
         const map = await resolveJobMap({
           address: job.address,
@@ -141,11 +151,17 @@ async function fetchPublishedJobDetailUncached(id: string): Promise<Job | null> 
           mapPlaceId: job.mapPlaceId,
           mapGeocodedAddress: job.mapGeocodedAddress,
         });
-        if (map) {
+        if (map && map.accuracy) {
           job.mapLat = map.lat;
           job.mapLng = map.lng;
-          if (map.placeId) job.mapPlaceId = map.placeId;
+          job.mapPlaceId = encodeMapCacheMeta({
+            accuracy: map.accuracy,
+            placeId: map.placeId,
+          });
           job.mapGeocodedAddress = job.address.trim().replace(/[\s　]+/g, " ");
+        } else {
+          job.mapLat = undefined;
+          job.mapLng = undefined;
         }
       } catch (mapError) {
         console.error("[job-detail] map resolve failed", {

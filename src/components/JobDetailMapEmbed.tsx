@@ -1,10 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import {
-  buildAddressFallbackEmbedUrl,
-  type GeocodeResult,
-} from "@/lib/geocode-address";
+import type { GeocodeResult } from "@/lib/geocode-address";
 
 type JobDetailMapEmbedProps = {
   address: string;
@@ -19,17 +16,13 @@ type JobDetailMapEmbedProps = {
 type LoadState =
   | { status: "loading" }
   | { status: "ready"; map: GeocodeResult }
-  | { status: "error"; message: string; mapsUrl?: string };
+  /** 通信エラーなど（再読み込みで回復し得る） */
+  | { status: "error"; message: string }
+  /** 住所から正確な位置を確定できない（誤った位置にピンを出さない） */
+  | { status: "unresolved"; message: string };
 
-function buildAddressFallbackMap(address: string): GeocodeResult {
-  return {
-    lat: 0,
-    lng: 0,
-    provider: "google-embed",
-    embedUrl: buildAddressFallbackEmbedUrl(address),
-    mapsUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address.trim())}`,
-  };
-}
+const UNRESOLVED_MESSAGE =
+  "地図の位置を確認中です。お手数ですが、上記の住所をご確認ください。";
 
 function isGoogleEmbedReady(map: GeocodeResult | null | undefined): map is GeocodeResult {
   return Boolean(
@@ -45,8 +38,8 @@ function isGoogleEmbedReady(map: GeocodeResult | null | undefined): map is Geoco
 /**
  * 求人詳細の店舗地図（通常の Google マップ・APIキー不要）。
  * - 緯度経度指定で赤いピン1本・ズーム18
- * - 座標は国土地理院 API 等で取得しDBにキャッシュ
- * - 座標未取得時のみ住所指定の Google 埋め込みにフォールバック
+ * - 座標は国土地理院で番地まで一致を確認し、DBにキャッシュ
+ * - 正確な位置を確定できない住所では、ピンを出さず確認中の案内のみ表示
  * - OpenStreetMap は使用しない
  */
 export function JobDetailMapEmbed({
@@ -113,17 +106,21 @@ export function JobDetailMapEmbed({
           return;
         }
 
-        // 座標が取得できない場合のみ、従来どおり住所指定の Google 埋め込みで表示
+        // 位置を確定できない住所には、住所検索ベースの地図やピンを出さない
+        if (response.status === 404 || data.error === "geocode_failed") {
+          setState({ status: "unresolved", message: UNRESOLVED_MESSAGE });
+          return;
+        }
         setState({
-          status: "ready",
-          map: buildAddressFallbackMap(trimmed),
+          status: "error",
+          message: "地図の読み込みに失敗しました。",
         });
       } catch (error) {
         if (signal?.aborted) return;
         console.error("[JobDetailMapEmbed]", error);
         setState({
-          status: "ready",
-          map: buildAddressFallbackMap(trimmed),
+          status: "error",
+          message: "地図の読み込みに失敗しました。",
         });
       }
     },
@@ -135,14 +132,6 @@ export function JobDetailMapEmbed({
     void load(controller.signal);
     return () => controller.abort();
   }, [load, reloadKey]);
-
-  const fallbackMapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address.trim())}`;
-  const mapsUrl =
-    state.status === "ready"
-      ? state.map.mapsUrl
-      : state.status === "error" && state.mapsUrl
-        ? state.mapsUrl
-        : fallbackMapsUrl;
 
   return (
     <>
@@ -163,38 +152,22 @@ export function JobDetailMapEmbed({
         ) : (
           <div className="jd-store-map-fallback" role="alert">
             <p className="jd-store-map-fallback-text">{state.message}</p>
-            <div className="jd-store-map-fallback-actions">
-              <button
-                type="button"
-                className="jd-store-map-retry"
-                onClick={() => setReloadKey((value) => value + 1)}
-              >
-                再読み込み
-              </button>
-              {preview ? (
+            {state.status === "error" ? (
+              <div className="jd-store-map-fallback-actions">
                 <button
                   type="button"
-                  className="jd-store-map-link"
-                  onClick={() => onPreviewNotice?.()}
+                  className="jd-store-map-retry"
+                  onClick={() => setReloadKey((value) => value + 1)}
                 >
-                  Googleマップで見る →
+                  再読み込み
                 </button>
-              ) : (
-                <a
-                  href={mapsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="jd-store-map-link"
-                >
-                  Googleマップで見る →
-                </a>
-              )}
-            </div>
+              </div>
+            ) : null}
           </div>
         )}
       </div>
 
-      {state.status !== "error" ? (
+      {state.status === "ready" || state.status === "loading" ? (
         preview ? (
           <button
             type="button"
