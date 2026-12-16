@@ -658,7 +658,7 @@ function buildAdvices(input: {
       priorityLevel: "low",
       issue: `応募率は${rates.applyClickRate}%（応募数${current.applyTotal}件）で、現状の導線と求人内容が機能しています。`,
       action:
-        "大きな変更はせず、時給・待遇・紹介文の事実関係だけを月1回点検し、数値の落ち込みがないか確認してください。",
+        "大きな変更はせず、掲載している条件や紹介文が実際の内容と合っているかを月1回点検し、数値の落ち込みがないか確認してください。",
       expectedEffect: "現状の応募率の維持",
       reason: `詳細クリック${current.detailClicks}件に対する応募率が${HIGH_APPLY_RATE}%以上で、応募も発生しているため`,
     });
@@ -703,7 +703,7 @@ function buildAdvices(input: {
         priorityLevel: "high",
         issue: `求人の最終更新から${listing.daysSinceUpdate}日経過しています。`,
         action:
-          "時給・待遇・営業時間のいずれかを最新内容に直し、求人を再保存して更新日を更新してください。",
+          "待遇・営業時間・紹介文などに実際と異なる記載があれば修正し、問題なければ紹介文の表現を見直して、求人を再保存して更新日を更新してください。",
         expectedEffect: "掲載鮮度の向上・表示機会の維持",
         reason: `最終更新から${STALE_UPDATE_DAYS}日以上経過しているため`,
       });
@@ -771,7 +771,7 @@ function buildAdvices(input: {
         priorityLevel: "medium",
         issue: `詳細閲覧率は${rates.detailClickRate}%です${gapText}。`,
         action:
-          "一覧1枚目の画像と求人タイトルを差し替え、時給・最寄り・未経験歓迎など一覧で比較される要素をタイトル先頭付近に入れてください。",
+          "一覧1枚目の画像と求人タイトルを差し替え、実際に当てはまる最寄り・未経験歓迎など一覧で比較される要素をタイトル先頭付近に入れてください。",
         expectedEffect: "詳細閲覧率の向上",
         reason: peer
           ? `詳細閲覧率が同業${peer.isReference ? "参考値" : "平均"}を下回っているため`
@@ -898,34 +898,34 @@ function buildAdvices(input: {
     }
 
     // 紹介文・時給（テキスト）は画像・口コミの次点
-    if (
-      content.introductionLength < INTRO_LENGTH_TARGET ||
-      !content.hasSalary
-    ) {
-      const missingBits = [
-        content.introductionLength < INTRO_LENGTH_TARGET
-          ? `紹介文（現在${content.introductionLength}文字）`
-          : null,
-        !content.hasSalary ? "時給" : null,
-      ].filter(Boolean);
-      push("intro_salary", {
-        id: "intro-salary-for-apply",
+    // 時給は「未入力」の場合のみ指摘する（金額の増減を促す提案はしない）
+    if (!content.hasSalary) {
+      push("salary", {
+        id: "salary-missing-for-apply",
         priority: zeroApply ? 4 : 5,
         priorityLevel: "high",
-        issue: `${applyContext}${missingBits.join("・")}の見直しが必要です。`,
-        action: !content.hasSalary
-          ? "時給を具体的な金額で入力し、一覧・詳細の両方で条件が分かるようにしてください。"
-          : `紹介文を${INTRO_LENGTH_TARGET}文字以上にし、働き方・雰囲気・応募後の流れを具体的に書いてください。`,
+        issue: `${applyContext}時給が未入力です。`,
+        action:
+          "時給を具体的な金額で入力し、一覧・詳細の両方で条件が分かるようにしてください。",
         expectedEffect: applyEffect,
         reason: zeroApply
-          ? `詳細は見られているが応募が0件で、${missingBits.join("・")}が不足しているため`
-          : `詳細閲覧後の応募率が低く、${missingBits.join("・")}が不足しているため`,
-      }, [
-        ...(content.introductionLength < INTRO_LENGTH_TARGET
-          ? ["introduction"]
-          : []),
-        ...(!content.hasSalary ? ["salary"] : []),
-      ]);
+          ? "詳細は見られているが応募が0件で、時給が未入力のため"
+          : "詳細閲覧後の応募率が低く、時給が未入力のため",
+      });
+    }
+
+    if (content.introductionLength < INTRO_LENGTH_TARGET) {
+      push("introduction", {
+        id: "introduction-for-apply",
+        priority: zeroApply ? 4 : 5,
+        priorityLevel: "high",
+        issue: `${applyContext}紹介文は${content.introductionLength}文字です。`,
+        action: `紹介文を${INTRO_LENGTH_TARGET}文字以上にし、働き方・雰囲気・応募後の流れを具体的に書いてください。`,
+        expectedEffect: applyEffect,
+        reason: zeroApply
+          ? "詳細は見られているが応募が0件で、紹介文が短いため"
+          : "詳細閲覧後の応募率が低く、紹介文が短いため",
+      });
     }
 
     if (content.benefitCount < BENEFIT_TARGET) {
@@ -1015,7 +1015,8 @@ function buildAdvices(input: {
     if (
       !usedCategories.has("main_image") &&
       !usedCategories.has("girl_reviews") &&
-      !usedCategories.has("intro_salary") &&
+      !usedCategories.has("introduction") &&
+      !usedCategories.has("salary") &&
       !usedCategories.has("benefits") &&
       !usedCategories.has("description") &&
       !usedCategories.has("line_cta")
@@ -1026,7 +1027,7 @@ function buildAdvices(input: {
         priorityLevel: "medium",
         issue: applyContext,
         action: zeroApply
-          ? "トップ画像・時給・待遇・紹介文・応募導線・女の子の口コミを見直し、応募ボタン直上に「未経験歓迎」「ノルマなし」など不安を消す一文を追加してください。"
+          ? "トップ画像・待遇・紹介文・応募導線・女の子の口コミを見直し、応募ボタン直上に「未経験歓迎」「ノルマなし」など不安を消す一文を追加してください。"
           : "仕事内容・待遇・担当者情報（返信の目安）を見直し、応募ボタン直上に「未経験歓迎」「ノルマなし」など不安を消す一文を追加してください。",
         expectedEffect: applyEffect,
         reason: zeroApply
@@ -1823,7 +1824,7 @@ export async function buildShopImprovementReport(
       const reviewHint =
         content.girlReview.total === 0
           ? "女の子の口コミを増やし、面接・体験入店・実際の働きやすさなど、応募前の不安を解消できる情報を充実させてください。"
-          : "トップ画像・時給・待遇・紹介文・応募導線を見直し、応募前の不安を解消してください。";
+          : "トップ画像・待遇・紹介文・応募導線を見直し、応募前の不安を解消してください。";
       advices = [
         {
           id: "zero-apply-fallback",

@@ -267,7 +267,6 @@ function adviceTitle(id: string): string {
   if (/^rank-ok/.test(id)) return "検索条件との一致を確認する";
   if (/^stale-update/.test(id)) return "求人情報を更新する";
   if (/^store-images|^photos-for-apply/.test(id)) return "店内画像を追加する";
-  if (/^intro-salary/.test(id)) return "紹介文・時給を見直す";
   if (/^salary/.test(id)) return "時給を入力する";
   if (/^introduction/.test(id)) return "紹介文を充実させる";
   if (/^title-image/.test(id)) return "一覧のタイトル・画像を見直す";

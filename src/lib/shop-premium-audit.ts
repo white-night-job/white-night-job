@@ -162,7 +162,6 @@ function adviceTopics(adviceId: string): string[] {
   if (/^main-image/.test(adviceId)) return ["main_image"];
   if (/^store-images|^photos-for-apply/.test(adviceId)) return ["gallery"];
   if (/^girl-reviews/.test(adviceId)) return ["girl_reviews"];
-  if (/^intro-salary/.test(adviceId)) return ["intro", "salary"];
   if (/^salary/.test(adviceId)) return ["salary"];
   if (/^introduction|^title-image/.test(adviceId)) return ["intro"];
   if (/^benefits/.test(adviceId)) return ["benefits"];
@@ -575,8 +574,6 @@ export function buildPremiumSectionAudit(input: AuditInput): PremiumSectionAudit
   const regular = text(job.regularHourlyPay);
   const trial = text(job.trialHourlyPay);
   const salaryNumber = parseYen(salary);
-  const regularNumber = parseYen(regular);
-  const trialNumber = parseYen(trial);
 
   if (!salary) {
     add({
@@ -628,17 +625,6 @@ export function buildPremiumSectionAudit(input: AuditInput): PremiumSectionAudit
         reason: "体験入店を考える人が最初に確認する金額だからです。",
         effect: "体験入店の問い合わせ・応募の増加",
       });
-    } else if (!trial) {
-      add({
-        id: "trial-pay-unset",
-        sectionKey: "salary",
-        priorityLevel: "low",
-        problem: "体入時給が未入力です。",
-        improvement:
-          "体験入店を受け付けている場合は、体入時給を入力してください。受け付けていない場合は、体験入店「不可」を設定してください。",
-        reason: "体験入店の条件が分からないと、問い合わせ前に離脱されやすいためです。",
-        effect: "体験入店の問い合わせの増加",
-      });
     }
     if (!regular) {
       add({
@@ -653,49 +639,36 @@ export function buildPremiumSectionAudit(input: AuditInput): PremiumSectionAudit
     }
   }
 
+  // 待遇で「各種バックあり」を選んでいるのに内容が空の場合のみ指摘する
+  // （バックが無い店舗に記載を求めない）
   const backDetails = text(job.backPayDetails);
-  if (!backDetails) {
-    const marked = has("各種バックあり");
+  if (!backDetails && has("各種バックあり")) {
     add({
       id: "back-pay",
       sectionKey: "salary",
       priorityLevel: "medium",
-      problem: marked
-        ? "待遇で「各種バックあり」を選択していますが、バックの内容（各種バック）が未入力のため、「あり」とだけ表示されています。"
-        : "各種バック（ドリンク・同伴など）の有無と内容が登録されていません。",
-      improvement: marked
-        ? "バックの種類ごとに、金額または割合を書いてください（例：ドリンクバック、同伴バックなど、実際にあるものだけ）。"
-        : "バックがある場合は種類と金額・割合を、ない場合は「バックなし」と明記してください。",
+      problem:
+        "待遇で「各種バックあり」を選択していますが、バックの内容（各種バック）が未入力のため、「あり」とだけ表示されています。",
+      improvement:
+        "バックの種類ごとに、金額または割合を書いてください（実際にあるものだけ）。",
       reason: "時給以外の収入が分からないと、他店との収入比較ができないためです。",
       effect: "給与面の疑問が減り、応募率が向上",
     });
   }
 
+  // 給与支払方法（銀行振込・手渡しなどの受け取り方法）。
+  // 日払い・週払い・月払いなどの支払時期は待遇の項目であり、別物として扱う。
   const payment = text(job.salaryPaymentMethod);
   if (!payment) {
     add({
       id: "payment-method",
       sectionKey: "salary",
-      priorityLevel: "medium",
-      problem: has("日払いOK")
-        ? "待遇で「日払いOK」を選択していますが、給与支払方法が未入力で、日払いの条件が伝わりません。"
-        : "給与支払方法が未入力です。",
-      improvement: has("日払いOK")
-        ? "日払いの申請方法、当日に受け取れる時間帯、手数料の有無を書いてください。"
-        : "日払い・週払い・月払いのいずれか、締め日と支払日、手渡しか振込かを書いてください。",
-      reason: "支払いのタイミングは生活に直結し、応募前に確認されやすい項目だからです。",
-      effect: "応募前の不安解消",
-    });
-  } else if (has("日払いOK") && !/日払|即日|当日/.test(payment)) {
-    add({
-      id: "payment-conflict",
-      sectionKey: "salary",
-      priorityLevel: "medium",
-      problem: `待遇で「日払いOK」を選択していますが、給与支払方法は「${payment}」で日払いの記載がありません。内容が食い違って見えます。`,
+      priorityLevel: "low",
+      problem: "給与支払方法（銀行振込・手渡しなど）が未入力です。",
       improvement:
-        "日払いに対応するなら、支払方法に日払いの条件を追記してください。対応していないなら、待遇から「日払いOK」を外してください。",
-      reason: "掲載内容に食い違いがあると、信頼性が下がるためです。",
-      effect: "信頼性の向上",
+        "給与の受け取り方法を、銀行振込か手渡しかが分かるように入力してください。",
+      reason: "受け取り方法は、応募前に確認されることの多い項目だからです。",
+      effect: "応募前の不安解消",
     });
   }
 
@@ -727,21 +700,26 @@ export function buildPremiumSectionAudit(input: AuditInput): PremiumSectionAudit
     }
   }
 
+  // 待遇で「衣装レンタルあり」を選んでいるのに説明が空の場合のみ指摘する
   if (!text(job.costumeUniform)) {
-    add({
-      id: "costume",
-      sectionKey: "salary",
-      priorityLevel: "low",
-      problem: has("衣装レンタルあり")
-        ? "待遇で「衣装レンタルあり」を選択していますが、衣装／制服の説明が未入力です。"
-        : "衣装／制服の説明が未入力です。",
-      improvement: has("衣装レンタルあり")
-        ? "貸与の対象（衣装・制服）、レンタル料の有無、サイズ展開を書いてください。"
-        : "制服・衣装の有無、自前か貸与か、費用がかかるかを書いてください。",
-      reason: "衣装代が自己負担かどうかは、収入の実感に影響するためです。",
-      effect: "応募前の不安解消",
-    });
-  } else if (has("衣装レンタルあり") && /自前|持参|各自|自己負担/.test(text(job.costumeUniform))) {
+    if (has("衣装レンタルあり")) {
+      add({
+        id: "costume",
+        sectionKey: "salary",
+        priorityLevel: "low",
+        problem:
+          "待遇で「衣装レンタルあり」を選択していますが、衣装／制服の説明が未入力です。",
+        improvement:
+          "貸与の対象（衣装・制服）、レンタル料の有無、サイズ展開を書いてください。",
+        reason: "衣装代が自己負担かどうかは、収入の実感に影響するためです。",
+        effect: "応募前の不安解消",
+      });
+    }
+  } else if (
+    has("衣装レンタルあり") &&
+    /自前|持参|各自|自己負担/.test(text(job.costumeUniform)) &&
+    !/貸与|レンタル|貸出|貸し出し/.test(text(job.costumeUniform))
+  ) {
     add({
       id: "costume-conflict",
       sectionKey: "salary",
@@ -789,35 +767,8 @@ export function buildPremiumSectionAudit(input: AuditInput): PremiumSectionAudit
     });
   }
 
-  if (regularNumber != null && trialNumber != null && trialNumber > regularNumber) {
-    add({
-      id: "pay-order-conflict",
-      sectionKey: "salary",
-      priorityLevel: "medium",
-      problem: `体入時給（${trial}）が本入時給（${regular}）より高く登録されています。`,
-      improvement:
-        "意図した金額か確認してください。体験入店のほうが高い場合は、その理由（体験限定の特典など）を体験入店の条件・注意事項に書いてください。",
-      reason: "理由の説明が無いと、入力ミスに見えて信頼性が下がるためです。",
-      effect: "信頼性の向上",
-    });
-  }
-  if (
-    salaryNumber != null &&
-    (regularNumber != null || trialNumber != null) &&
-    salaryNumber < Math.min(regularNumber ?? Infinity, trialNumber ?? Infinity)
-  ) {
-    add({
-      id: "headline-pay-conflict",
-      sectionKey: "salary",
-      priorityLevel: "medium",
-      problem: `一覧・見出しの時給（${salary}）が、本入時給・体入時給の金額より低く登録されています。`,
-      improvement:
-        "一覧・見出しの時給を、実際に応募者へ案内している最も代表的な金額に合わせてください。",
-      reason: "一覧と詳細で金額が違うと、期待外れや不信感につながるためです。",
-      effect: "信頼性の向上",
-      topics: ["salary"],
-    });
-  }
+  // 時給の金額そのものの大小は、店舗の方針なので改善対象にしない
+  // （未入力・金額が読み取れない表記のみ指摘する）
 
   // ---------------------------------------------------------------
   // よくある質問
@@ -1139,7 +1090,7 @@ export function buildPremiumSectionAudit(input: AuditInput): PremiumSectionAudit
     add({
       id: "recruiter-none",
       sectionKey: "recruiter",
-      priorityLevel: "medium",
+      priorityLevel: "low",
       problem:
         "採用担当者の情報が未入力のため、「採用担当からのメッセージ」と「担当者紹介」タブが表示されていません。",
       improvement:
@@ -1240,18 +1191,8 @@ export function buildPremiumSectionAudit(input: AuditInput): PremiumSectionAudit
   }
 
   const phone = text(job.phone);
-  if (!phone) {
-    add({
-      id: "phone-missing",
-      sectionKey: "apply",
-      priorityLevel: "low",
-      problem: "電話番号が未入力のため、電話での応募・問い合わせができません。",
-      improvement:
-        "電話での問い合わせを受け付けられる場合は、番号と受付時間帯を入力してください。LINEのみで対応する場合は、そのままで問題ありません。",
-      reason: "LINEを使わない方や、直接確認したい方の入口になるためです。",
-      effect: "応募手段の選択肢の拡大",
-    });
-  } else if (toHalfWidth(phone).replace(/\D/g, "").length < 10) {
+  // 電話番号は任意項目（LINE応募のみの店舗もある）ため、未入力は指摘しない
+  if (phone && toHalfWidth(phone).replace(/\D/g, "").length < 10) {
     add({
       id: "phone-format",
       sectionKey: "apply",
