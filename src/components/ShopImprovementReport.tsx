@@ -606,12 +606,37 @@ function PremiumAnalysisView({
   const iconClass = "h-5 w-5 text-gold-dark";
 
   return (
-    <div className="space-y-5 rounded-xl border border-gold/30 bg-gradient-to-b from-ivory/70 to-white p-3 sm:p-5">
-      <h3 className="flex items-center gap-2 border-b border-gold/30 pb-2 font-serif text-base font-bold text-charcoal sm:text-lg">
-        <Award className="h-5 w-5 text-gold-dark" aria-hidden="true" />
-        プレミアム限定の詳細分析
-      </h3>
+    // 親セクションの左右・下の余白を打ち消し、画面幅いっぱいに表示する
+    <div className="-mx-5 -mb-5 mt-1 overflow-hidden rounded-b-2xl border-y-4 border-gold bg-ivory/50 sm:-mx-6 sm:-mb-6">
+      <header className="relative overflow-hidden bg-gradient-to-b from-black via-charcoal to-[#1f1a12] px-3 py-6 text-center sm:py-8">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gold to-transparent"
+        />
+        <p className="text-[11px] font-bold uppercase tracking-[0.4em] text-gold sm:text-xs">
+          Premium Analysis
+        </p>
+        <div
+          aria-hidden="true"
+          className="mx-auto mt-2 flex items-center justify-center gap-2 text-gold"
+        >
+          <span className="h-px w-10 bg-gradient-to-r from-transparent to-gold" />
+          <Award className="h-5 w-5" />
+          <span className="h-px w-10 bg-gradient-to-l from-transparent to-gold" />
+        </div>
+        <h3 className="mt-2 font-serif text-2xl font-extrabold leading-tight text-gold-light sm:text-3xl">
+          プレミアム限定の詳細分析
+        </h3>
+        <p className="mt-2 text-[11px] font-medium text-gold/80 sm:text-xs">
+          ここからはプレミアムプラン限定の分析です
+        </p>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-gold to-transparent"
+        />
+      </header>
 
+      <div className="space-y-5 px-2 py-4 sm:px-4 sm:py-5">
       {/* ① 求人情報の改善が必要な項目 */}
       <ImprovementNeededSections audit={audit} />
 
@@ -720,6 +745,7 @@ function PremiumAnalysisView({
             ))}
           </ul>
         )}
+      </div>
       </div>
     </div>
   );
