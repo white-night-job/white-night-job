@@ -563,6 +563,7 @@ export function JobDetailView({
               if (
                 id === JOB_DETAIL_FEATURES_ID ||
                 id === JOB_DETAIL_FAQ_ID ||
+                id === JOB_DETAIL_STORE_INFO_ID ||
                 id === GIRL_REVIEWS_SECTION_ID
               ) {
                 setShowExtras(true);
@@ -667,6 +668,168 @@ export function JobDetailView({
             )}
           </div>
           <div className="job-detail-pad space-y-6 py-6">
+            {displayStoreImages.length > 0 ? (
+              <div id={JOB_DETAIL_PHOTOS_ID} className="job-detail-anchor">
+                <StoreImagesGallery
+                  images={displayStoreImages}
+                  shopName={job.shopName}
+                />
+              </div>
+            ) : null}
+
+            <div className="job-detail-apply-inline">
+              <JobApplyButtons
+                job={job}
+                preview={preview}
+                onPreviewNotice={() => showPreviewNotice()}
+              />
+            </div>
+
+            {conditionRows.length > 0 ? (
+              <section
+                id={JOB_DETAIL_CONDITIONS_ID}
+                className="job-detail-anchor jd-section jd-section--pay"
+              >
+                <h2 className="jd-section-title">
+                  <span className="jd-section-title-mark" aria-hidden>
+                    ◆
+                  </span>
+                  給与形態
+                </h2>
+                <dl className="jd-pay-grid">
+                  {conditionRows.map((row) => {
+                    const fullWidth =
+                      row.label === "各種バック" ||
+                      row.label === "体験入店の条件・注意事項";
+                    const isPay = isHourlyPayLabel(row.label);
+                    return (
+                      <div
+                        key={`${row.label}:${row.value}`}
+                        className={`jd-pay-item${fullWidth ? " is-full" : ""}${isPay ? " is-pay" : ""}`}
+                      >
+                        <dt
+                          className={
+                            isPay ? "job-detail-pay-label" : "jd-pay-item-label"
+                          }
+                        >
+                          {row.label}
+                        </dt>
+                        <dd
+                          className={
+                            isPay
+                              ? "job-detail-pay-value"
+                              : "jd-pay-item-value"
+                          }
+                        >
+                          {row.value}
+                        </dd>
+                      </div>
+                    );
+                  })}
+                </dl>
+                {susukinoGirlsBarBackLink && !preview ? (
+                  <p className="jd-section-note">
+                    時給や待遇をほかの店舗とも比べたい場合は、
+                    <Link
+                      href={susukinoGirlsBarBackLink.href}
+                      className="font-medium text-gold-dark underline-offset-2 hover:underline"
+                    >
+                      {susukinoGirlsBarBackLink.label}
+                    </Link>
+                    から公開中の求人を確認できます。
+                  </p>
+                ) : null}
+              </section>
+            ) : susukinoGirlsBarBackLink && !preview ? (
+              <p className="text-sm leading-relaxed text-muted">
+                ほかの店舗の条件も見たい場合は、
+                <Link
+                  href={susukinoGirlsBarBackLink.href}
+                  className="font-medium text-gold-dark underline-offset-2 hover:underline"
+                >
+                  {susukinoGirlsBarBackLink.label}
+                </Link>
+                をご覧ください。
+              </p>
+            ) : null}
+
+            {showExtras ? (
+              <>
+                {hasFaqSection ? (
+                  <div id={JOB_DETAIL_FAQ_ID} className="job-detail-anchor">
+                    <JobFaqSection job={job} />
+                  </div>
+                ) : null}
+              </>
+            ) : null}
+
+            <GirlReviewsSection reviews={girlReviews} />
+
+            {showExtras ? (
+              <>
+                {hasRequirementsSection ? (
+                  <div
+                    id={JOB_DETAIL_FEATURES_ID}
+                    className="job-detail-anchor jd-section jd-section--req"
+                  >
+                    <h2 className="jd-section-title">
+                      <span className="jd-section-title-mark" aria-hidden>
+                        ◆
+                      </span>
+                      募集要項
+                    </h2>
+                    {requirementBasicRows.length > 0 ? (
+                      <dl className="jd-req-basics">
+                        {requirementBasicRows.map((row) => (
+                          <div key={row.label} className="jd-req-basics-row">
+                            <dt className="jd-req-basics-label">{row.label}</dt>
+                            <dd className="jd-req-basics-value">{row.value}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    ) : null}
+                    {hasBenefitsBlock ? (
+                      <div className="jd-req-benefits">
+                        <h3 className="jd-req-benefits-heading">待遇</h3>
+                        {benefitGroups.length > 0 ? (
+                          <div className="jd-req-groups">
+                            {benefitGroups.map((group) => (
+                              <div key={group.title} className="jd-req-group">
+                                <h4 className="jd-req-group-title">
+                                  {group.title === "お給料について"
+                                    ? "お給料"
+                                    : group.title}
+                                </h4>
+                                <ul className="jd-req-chips">
+                                  {group.items.map((benefit) => (
+                                    <li key={benefit} className="jd-req-chip">
+                                      {benefit}
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            ))}
+                          </div>
+                        ) : null}
+                        {otherBenefits.length > 0 ? (
+                          <div className="jd-req-other">
+                            <h4 className="jd-req-group-title">その他待遇</h4>
+                            <ul className="jd-req-chips">
+                              {otherBenefits.map((benefit) => (
+                                <li key={benefit} className="jd-req-chip">
+                                  {benefit}
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        ) : null}
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
+              </>
+            ) : null}
+
             {isSusukinoGirlsBar && workHoursText ? (
               <p className="text-sm leading-relaxed text-muted">
                 <span className="font-medium text-charcoal">勤務時間：</span>
@@ -795,93 +958,6 @@ export function JobDetailView({
               ) : null}
             </section>
 
-            {conditionRows.length > 0 ? (
-              <section
-                id={JOB_DETAIL_CONDITIONS_ID}
-                className="job-detail-anchor jd-section jd-section--pay"
-              >
-                <h2 className="jd-section-title">
-                  <span className="jd-section-title-mark" aria-hidden>
-                    ◆
-                  </span>
-                  給与形態
-                </h2>
-                <dl className="jd-pay-grid">
-                  {conditionRows.map((row) => {
-                    const fullWidth =
-                      row.label === "各種バック" ||
-                      row.label === "体験入店の条件・注意事項";
-                    const isPay = isHourlyPayLabel(row.label);
-                    return (
-                      <div
-                        key={`${row.label}:${row.value}`}
-                        className={`jd-pay-item${fullWidth ? " is-full" : ""}${isPay ? " is-pay" : ""}`}
-                      >
-                        <dt
-                          className={
-                            isPay ? "job-detail-pay-label" : "jd-pay-item-label"
-                          }
-                        >
-                          {row.label}
-                        </dt>
-                        <dd
-                          className={
-                            isPay
-                              ? "job-detail-pay-value"
-                              : "jd-pay-item-value"
-                          }
-                        >
-                          {row.value}
-                        </dd>
-                      </div>
-                    );
-                  })}
-                </dl>
-                {susukinoGirlsBarBackLink && !preview ? (
-                  <p className="jd-section-note">
-                    時給や待遇をほかの店舗とも比べたい場合は、
-                    <Link
-                      href={susukinoGirlsBarBackLink.href}
-                      className="font-medium text-gold-dark underline-offset-2 hover:underline"
-                    >
-                      {susukinoGirlsBarBackLink.label}
-                    </Link>
-                    から公開中の求人を確認できます。
-                  </p>
-                ) : null}
-              </section>
-            ) : susukinoGirlsBarBackLink && !preview ? (
-              <p className="text-sm leading-relaxed text-muted">
-                ほかの店舗の条件も見たい場合は、
-                <Link
-                  href={susukinoGirlsBarBackLink.href}
-                  className="font-medium text-gold-dark underline-offset-2 hover:underline"
-                >
-                  {susukinoGirlsBarBackLink.label}
-                </Link>
-                をご覧ください。
-              </p>
-            ) : null}
-
-            {displayStoreImages.length > 0 ? (
-              <div id={JOB_DETAIL_PHOTOS_ID} className="job-detail-anchor">
-                <StoreImagesGallery
-                  images={displayStoreImages}
-                  shopName={job.shopName}
-                />
-              </div>
-            ) : null}
-
-            <div className="job-detail-apply-inline">
-              <JobApplyButtons
-                job={job}
-                preview={preview}
-                onPreviewNotice={() => showPreviewNotice()}
-              />
-            </div>
-
-            <GirlReviewsSection reviews={girlReviews} />
-
             {showExtras ? (
               <>
                 <RecruiterMessageSection job={job} />
@@ -905,71 +981,6 @@ export function JobDetailView({
                     </div>
                   </section>
                 )}
-                {hasFaqSection ? (
-                  <div id={JOB_DETAIL_FAQ_ID} className="job-detail-anchor">
-                    <JobFaqSection job={job} />
-                  </div>
-                ) : null}
-                {hasRequirementsSection ? (
-                  <div
-                    id={JOB_DETAIL_FEATURES_ID}
-                    className="job-detail-anchor jd-section jd-section--req"
-                  >
-                    <h2 className="jd-section-title">
-                      <span className="jd-section-title-mark" aria-hidden>
-                        ◆
-                      </span>
-                      募集要項
-                    </h2>
-                    {requirementBasicRows.length > 0 ? (
-                      <dl className="jd-req-basics">
-                        {requirementBasicRows.map((row) => (
-                          <div key={row.label} className="jd-req-basics-row">
-                            <dt className="jd-req-basics-label">{row.label}</dt>
-                            <dd className="jd-req-basics-value">{row.value}</dd>
-                          </div>
-                        ))}
-                      </dl>
-                    ) : null}
-                    {hasBenefitsBlock ? (
-                      <div className="jd-req-benefits">
-                        <h3 className="jd-req-benefits-heading">待遇</h3>
-                        {benefitGroups.length > 0 ? (
-                          <div className="jd-req-groups">
-                            {benefitGroups.map((group) => (
-                              <div key={group.title} className="jd-req-group">
-                                <h4 className="jd-req-group-title">
-                                  {group.title === "お給料について"
-                                    ? "お給料"
-                                    : group.title}
-                                </h4>
-                                <ul className="jd-req-chips">
-                                  {group.items.map((benefit) => (
-                                    <li key={benefit} className="jd-req-chip">
-                                      {benefit}
-                                    </li>
-                                  ))}
-                                </ul>
-                              </div>
-                            ))}
-                          </div>
-                        ) : null}
-                        {otherBenefits.length > 0 ? (
-                          <div className="jd-req-other">
-                            <h4 className="jd-req-group-title">その他待遇</h4>
-                            <ul className="jd-req-chips">
-                              {otherBenefits.map((benefit) => (
-                                <li key={benefit} className="jd-req-chip">
-                                  {benefit}
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
-                        ) : null}
-                      </div>
-                    ) : null}
-                  </div>
-                ) : null}
                 {hasAboutShopSection ? (
                   <section
                     className="jd-about-shop"
