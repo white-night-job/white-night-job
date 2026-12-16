@@ -6,8 +6,10 @@ import {
 import { formatMonthLabel, getCurrentJstMonthKey } from "@/lib/job-applications";
 import { parseCastVoices, parseStoreImages, rowToJob } from "@/lib/job-db";
 import {
+  adviceTopics,
   buildPremiumSectionAudit,
   type AuditReviewRow,
+  type PremiumAuditItem,
   type PremiumSectionAudit,
 } from "@/lib/shop-premium-audit";
 import {
@@ -83,6 +85,8 @@ export type AdvicePriorityLevel = "high" | "medium" | "low";
 
 export type ImprovementAdvice = {
   id: string;
+  /** カード見出し（未指定の場合は表示側でIDから決める） */
+  title?: string;
   /** 小さいほど優先度が高い（並び用） */
   priority: number;
   priorityLevel: AdvicePriorityLevel;
@@ -597,6 +601,77 @@ function canSuggestBoost(
   return funnel === "low_impressions" || funnel === "insufficient_data";
 }
 
+/** 登録内容の指摘の優先順位：未入力 → 不足 → 明確な不備 */
+const CONTENT_KIND_RANK: Record<string, number> = {
+  empty: 0,
+  insufficient: 1,
+  defect: 2,
+};
+const LEVEL_RANK: Record<AdvicePriorityLevel, number> = {
+  high: 0,
+  medium: 1,
+  low: 2,
+};
+
+/**
+ * 「具体的な改善内容」の抽出。
+ * 1) 求人詳細ページの未入力・不足・不備を優先（未入力 → 不足 → 明確な不備、同順位は優先度の高い順）
+ * 2) 3件に満たない場合のみ、数値（閲覧・応募）に基づく提案で補う
+ * 数値に基づく指摘（metric）は、登録内容の不備ではないため1)の対象にしない。
+ */
+function selectConcreteAdvices(
+  auditItems: PremiumAuditItem[],
+  metricAdvices: ImprovementAdvice[],
+): ImprovementAdvice[] {
+  const content = auditItems
+    .map((item, index) => ({ item, index }))
+    .filter(({ item }) => item.kind !== "metric")
+    .sort(
+      (a, b) =>
+        (CONTENT_KIND_RANK[a.item.kind] ?? 9) -
+          (CONTENT_KIND_RANK[b.item.kind] ?? 9) ||
+        LEVEL_RANK[a.item.priorityLevel] - LEVEL_RANK[b.item.priorityLevel] ||
+        a.index - b.index,
+    )
+    .map(({ item }, rank): { advice: ImprovementAdvice; topics: string[] } => ({
+      advice: {
+        id: `audit-${item.id}`,
+        title: item.title,
+        priority: rank + 1,
+        priorityLevel: item.priorityLevel,
+        issue: item.problem,
+        action: item.improvement,
+        expectedEffect: item.effect,
+        reason: item.reason,
+      },
+      topics: item.topics,
+    }));
+
+  const picked: ImprovementAdvice[] = [];
+  const usedTopics = new Set<string>();
+  const seenActions = new Set<string>();
+  for (const { advice, topics } of content) {
+    if (picked.length >= MAX_ADVICES) break;
+    if (seenActions.has(advice.action)) continue;
+    seenActions.add(advice.action);
+    picked.push(advice);
+    for (const topic of topics) usedTopics.add(topic);
+  }
+
+  if (picked.length >= MAX_ADVICES) return picked;
+
+  for (const advice of metricAdvices) {
+    if (picked.length >= MAX_ADVICES) break;
+    // 登録内容の指摘と同じ論点の提案、改善ではない「現状維持」は補わない
+    if (picked.length > 0 && advice.id === "maintain-success") continue;
+    if (adviceTopics(advice.id).some((topic) => usedTopics.has(topic))) continue;
+    if (seenActions.has(advice.action)) continue;
+    seenActions.add(advice.action);
+    picked.push(advice);
+  }
+  return picked;
+}
+
 function buildAdvices(input: {
   current: ImprovementMetrics;
   previous: ImprovementMetrics;
@@ -606,6 +681,8 @@ function buildAdvices(input: {
   peer: PeerComparison | null;
   funnel: FunnelStage;
   mainImage: MainImageAssessment;
+  /** 返す最大件数（省略時は表示上限の3件） */
+  limit?: number;
 }): ImprovementAdvice[] {
   const { current, previous, rates, content, listing, peer, funnel, mainImage } =
     input;
@@ -1226,7 +1303,7 @@ function buildAdvices(input: {
       seenActions.add(key);
       return true;
     })
-    .slice(0, MAX_ADVICES);
+    .slice(0, input.limit ?? MAX_ADVICES);
 }
 
 function buildSituationSummary(input: {
@@ -1728,9 +1805,7 @@ export async function buildShopImprovementReport(
       .maybeSingle(),
     fetchJobMonthlyAnalytics(supabase, jobId),
     // プレミアムの詳細分析用：求人詳細ページに表示される全項目の最新値
-    plan === "premium"
-      ? supabase.from("jobs").select("*").eq("id", jobId).maybeSingle()
-      : Promise.resolve({ data: null, error: null }),
+    supabase.from("jobs").select("*").eq("id", jobId).maybeSingle(),
   ]);
 
   if (eventsResult.error) throw eventsResult.error;
@@ -1798,7 +1873,8 @@ export async function buildShopImprovementReport(
   ]);
 
   const funnel = detectFunnelStage(current, rates, peerComparison);
-  let advices = buildAdvices({
+  // 数値（閲覧・応募）に基づく提案。登録内容の指摘で3件に満たない場合のみ補完に使う
+  let metricAdvices = buildAdvices({
     current,
     previous,
     rates,
@@ -1807,15 +1883,34 @@ export async function buildShopImprovementReport(
     peer: peerComparison,
     funnel,
     mainImage,
+    limit: 6,
   });
 
   // 表示順位上位では上位表示提案を最終除去
   if (listingContext.districtRank != null && listingContext.districtRank <= 3) {
-    advices = advices.filter(
+    metricAdvices = metricAdvices.filter(
       (advice) =>
         !/上位表示/.test(advice.action) && !/上位表示/.test(advice.issue),
     );
   }
+
+  // 求人詳細ページ全体の分析（登録済みの最新内容を参照）。
+  // 「具体的な改善内容」の抽出にはスタンダード・プレミアム共通で使い、
+  // 全件の表示はプレミアム限定の詳細分析のみ。
+  const fullAudit: PremiumSectionAudit | null = fullJobRow
+    ? buildPremiumSectionAudit({
+        job: rowToJob(fullJobRow),
+        reviews: auditReviews,
+        mainImage,
+        metrics: {
+          impressions: current.impressions,
+          detailClickRate: rates.detailClickRate,
+        },
+        topAdviceIds: [],
+      })
+    : null;
+
+  let advices = selectConcreteAdvices(fullAudit?.items ?? [], metricAdvices);
 
   // 応募0件なのに提案が空／維持系だけになった場合の最終フォールバック
   if (current.applyTotal === 0 && current.detailClicks > 0) {
@@ -1863,19 +1958,23 @@ export async function buildShopImprovementReport(
 
   const isPremium = plan === "premium";
 
-  // プレミアム限定：求人詳細ページ全体の網羅的な分析（登録済みの最新内容を参照）
+  // プレミアム限定：全件の詳細分析。「具体的な改善内容」に出した論点には注記を付ける
   const sectionAudit: PremiumSectionAudit | null =
-    isPremium && fullJobRow
-      ? buildPremiumSectionAudit({
-          job: rowToJob(fullJobRow),
-          reviews: auditReviews,
-          mainImage,
-          metrics: {
-            impressions: current.impressions,
-            detailClickRate: rates.detailClickRate,
-          },
-          topAdviceIds: advices.map((advice) => advice.id),
-        })
+    isPremium && fullAudit
+      ? {
+          ...fullAudit,
+          items: fullAudit.items.map((item) => ({
+            ...item,
+            inTopAdvice: advices.some(
+              (advice) =>
+                advice.id === `audit-${item.id}` ||
+                (item.topics.length > 0 &&
+                  adviceTopics(advice.id).some((topic) =>
+                    item.topics.includes(topic),
+                  )),
+            ),
+          })),
+        }
       : null;
 
   return {

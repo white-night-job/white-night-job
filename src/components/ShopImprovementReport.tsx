@@ -361,7 +361,7 @@ function ConcreteAdviceList({
                 <div className="min-w-0 flex-1">
                   <PriorityBadge level={advice.priorityLevel} />
                   <h4 className="mt-1 text-base font-extrabold leading-snug text-charcoal sm:text-lg">
-                    {adviceTitle(advice.id)}
+                    {advice.title ?? adviceTitle(advice.id)}
                   </h4>
                 </div>
               </div>

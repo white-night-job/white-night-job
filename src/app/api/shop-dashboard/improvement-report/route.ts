@@ -103,8 +103,8 @@ export async function GET(request: Request) {
     }
     const contentVersion = `${jobRow.updated_at ?? ""}|${latestReviewAt}`;
 
-    // v6: 具体的な改善内容の論点重複を除外＋プレミアムの項目別詳細分析を追加
-    const cacheKey = `shop-improvement-report:v6:${jobId}:${monthKey}:${plan}:${contentVersion}`;
+    // v7: 具体的な改善内容は、求人詳細の未入力・不足・不備を優先して抽出
+    const cacheKey = `shop-improvement-report:v7:${jobId}:${monthKey}:${plan}:${contentVersion}`;
     const cached = getShopScopedCache<ShopImprovementReport>(cacheKey, jobId);
     if (cached) {
       return NextResponse.json({ report: cached, cache: "hit" });

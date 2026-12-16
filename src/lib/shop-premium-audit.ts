@@ -49,8 +49,20 @@ export const PREMIUM_AUDIT_SECTIONS: ReadonlyArray<{
   { key: "apply", label: "応募・問い合わせ導線" },
 ];
 
+/**
+ * 指摘の種類（「具体的な改善内容」の優先順位に使う）
+ * empty=未入力・未登録 / insufficient=登録内容が不足 / defect=明確な不備 /
+ * metric=閲覧数・評価など数値に基づく指摘（登録内容そのものの不備ではない）
+ */
+export type PremiumAuditKind = "empty" | "insufficient" | "defect" | "metric";
+
 export type PremiumAuditItem = {
   id: string;
+  /** 改善提案カードの見出し */
+  title: string;
+  kind: PremiumAuditKind;
+  /** 数値ベースの提案と論点が重なるかの判定用 */
+  topics: string[];
   sectionKey: PremiumAuditSectionKey;
   /** 表示用の対象セクション名 */
   section: string;
@@ -100,7 +112,10 @@ type AuditInput = {
   now?: Date;
 };
 
-type DraftItem = Omit<PremiumAuditItem, "section" | "inTopAdvice"> & {
+type DraftItem = Omit<
+  PremiumAuditItem,
+  "section" | "inTopAdvice" | "title" | "kind" | "topics"
+> & {
   /** 上位3件の提案と同じ論点か判定するためのトピック */
   topics?: string[];
   /** 同時に「指摘あり」として数えるセクション */
@@ -157,8 +172,124 @@ const SECTION_LABEL = new Map(
   PREMIUM_AUDIT_SECTIONS.map((section) => [section.key, section.label]),
 );
 
+const ITEM_KIND: Record<string, PremiumAuditKind> = {
+  "main-image-missing": "empty",
+  "main-image-quality": "defect",
+  "title-short": "insufficient",
+  "title-appeal": "metric",
+  "intro-missing": "empty",
+  "intro-short": "insufficient",
+  "description-missing": "empty",
+  "description-short": "insufficient",
+  "intro-topics": "insufficient",
+  "reviews-none": "empty",
+  "reviews-legacy-only": "insufficient",
+  "rating-low": "metric",
+  "rating-few": "insufficient",
+  "rating-balance": "insufficient",
+  "reviews-short": "insufficient",
+  "reviews-stale": "insufficient",
+  "gallery-none": "empty",
+  "gallery-few": "insufficient",
+  "gallery-duplicate": "defect",
+  "salary-missing": "empty",
+  "salary-vague": "defect",
+  "pay-both-missing": "empty",
+  "trial-pay-missing": "empty",
+  "regular-pay-unset": "empty",
+  "back-pay": "insufficient",
+  "payment-method": "empty",
+  "min-work-days": "empty",
+  "min-days-conflict": "defect",
+  costume: "insufficient",
+  "costume-conflict": "defect",
+  "trial-visit-unset": "empty",
+  "trial-notes": "insufficient",
+  "trial-conflict": "defect",
+  "faq-none": "empty",
+  "faq-few": "insufficient",
+  "faq-topics": "insufficient",
+  "faq-short-answer": "insufficient",
+  "requirements-gaps": "empty",
+  "duties-short": "insufficient",
+  "benefits-few": "insufficient",
+  "address-missing": "empty",
+  "map-unresolved": "defect",
+  "address-no-number": "defect",
+  "access-missing": "empty",
+  "access-vague": "defect",
+  "business-hours": "empty",
+  "age-group": "empty",
+  "store-sliders": "empty",
+  "recruiter-none": "empty",
+  "recruiter-partial": "insufficient",
+  "recruiter-short": "insufficient",
+  "sns-none": "empty",
+  "line-missing": "empty",
+  "line-url-format": "defect",
+  "phone-format": "defect",
+};
+
+const ITEM_TITLE: Record<string, string> = {
+  "main-image-missing": "求人のメイン画像を登録する",
+  "main-image-quality": "トップ画像を見直す",
+  "title-short": "求人タイトルを具体的にする",
+  "title-appeal": "求人タイトルの訴求を見直す",
+  "intro-missing": "紹介文を入力する",
+  "intro-short": "紹介文を充実させる",
+  "description-missing": "「どんなお店？」を入力する",
+  "description-short": "「どんなお店？」を充実させる",
+  "intro-topics": "紹介文に不足している説明を補う",
+  "reviews-none": "女の子の口コミを登録する",
+  "reviews-legacy-only": "星評価つきの口コミを登録する",
+  "rating-low": "口コミの評価を改善する",
+  "rating-few": "女の子の口コミを増やす",
+  "rating-balance": "口コミの区分の偏りをなくす",
+  "reviews-short": "口コミの内容を具体的にする",
+  "reviews-stale": "最新の口コミを追加する",
+  "gallery-none": "店舗ギャラリーの画像を登録する",
+  "gallery-few": "店内画像を追加する",
+  "gallery-duplicate": "重複した画像を差し替える",
+  "salary-missing": "時給を入力する",
+  "salary-vague": "時給の表記を金額で入力する",
+  "pay-both-missing": "本入時給・体入時給を入力する",
+  "trial-pay-missing": "体入時給を入力する",
+  "regular-pay-unset": "本入時給を入力する",
+  "back-pay": "各種バックの内容を入力する",
+  "payment-method": "給与支払方法を入力する",
+  "min-work-days": "最低勤務日数を入力する",
+  "min-days-conflict": "最低勤務日数の食い違いを直す",
+  costume: "衣装／制服の説明を入力する",
+  "costume-conflict": "衣装の説明の食い違いを直す",
+  "trial-visit-unset": "体験入店の可否を設定する",
+  "trial-notes": "体験入店の条件を入力する",
+  "trial-conflict": "体験入店の設定の食い違いを直す",
+  "faq-none": "よくある質問を登録する",
+  "faq-few": "よくある質問を増やす",
+  "faq-topics": "よくある質問の話題を補う",
+  "faq-short-answer": "質問の回答を具体的にする",
+  "requirements-gaps": "募集要項の未入力項目を入力する",
+  "duties-short": "仕事内容を具体的にする",
+  "benefits-few": "待遇項目を追加する",
+  "address-missing": "住所を入力する",
+  "map-unresolved": "住所を正しく直して地図を表示する",
+  "address-no-number": "住所に番地まで入力する",
+  "access-missing": "アクセスを入力する",
+  "access-vague": "アクセスを具体的にする",
+  "business-hours": "営業時間を入力する",
+  "age-group": "キャスト年齢を入力する",
+  "store-sliders": "お店の雰囲気を設定する",
+  "recruiter-none": "採用担当者の紹介を入力する",
+  "recruiter-partial": "採用担当者の紹介を補う",
+  "recruiter-short": "採用担当のメッセージを充実させる",
+  "sns-none": "公式SNSを登録する",
+  "line-missing": "LINE応募URLを登録する",
+  "line-url-format": "LINE応募URLを正しく直す",
+  "phone-format": "電話番号を正しく直す",
+};
+
 /** 上位3件の提案ID → 論点 */
-function adviceTopics(adviceId: string): string[] {
+export function adviceTopics(adviceId: string): string[] {
   if (/^main-image/.test(adviceId)) return ["main_image"];
   if (/^store-images|^photos-for-apply/.test(adviceId)) return ["gallery"];
   if (/^girl-reviews/.test(adviceId)) return ["girl_reviews"];
@@ -1236,6 +1367,9 @@ export function buildPremiumSectionAudit(input: AuditInput): PremiumSectionAudit
 
   const items: PremiumAuditItem[] = ordered.map((draft) => ({
     id: draft.id,
+    title: ITEM_TITLE[draft.id] ?? `${SECTION_LABEL.get(draft.sectionKey) ?? ""}を見直す`,
+    kind: ITEM_KIND[draft.id] ?? "insufficient",
+    topics: draft.topics ?? [],
     sectionKey: draft.sectionKey,
     section: SECTION_LABEL.get(draft.sectionKey) ?? "",
     priorityLevel: draft.priorityLevel,
