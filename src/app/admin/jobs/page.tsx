@@ -2,6 +2,11 @@
 
 import { JobListingPreview } from "@/components/JobListingPreview";
 import { ImageUploadSizeHint } from "@/components/ImageUploadSizeHint";
+import { HourlyPayInput } from "@/components/HourlyPayInput";
+import {
+  HOURLY_PAY_SUFFIX_FROM,
+  HOURLY_PAY_SUFFIX_PLAIN,
+} from "@/lib/hourly-pay-input";
 import { Trash2 } from "lucide-react";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -3168,12 +3173,13 @@ function AdminJobsPageInner() {
           <label htmlFor="salary" className={labelClass}>
             時給（一覧・見出し用）
           </label>
-          <input
+          <HourlyPayInput
             id="salary"
             value={form.salary}
-            onChange={(event) => setField("salary", event.target.value)}
-            className={inputClass}
-            placeholder="例：時給 4,000円〜"
+            onChange={(next) => setField("salary", next)}
+            suffix={HOURLY_PAY_SUFFIX_PLAIN}
+            inputClassName={inputClass}
+            placeholder="例）2000"
             required
           />
         </div>
@@ -3184,12 +3190,13 @@ function AdminJobsPageInner() {
           <label htmlFor="regularHourlyPay" className={labelClass}>
             本入時給
           </label>
-          <input
+          <HourlyPayInput
             id="regularHourlyPay"
             value={form.regularHourlyPay}
-            onChange={(event) => setField("regularHourlyPay", event.target.value)}
-            className={inputClass}
-            placeholder="例）時給 3,000円〜"
+            onChange={(next) => setField("regularHourlyPay", next)}
+            suffix={HOURLY_PAY_SUFFIX_FROM}
+            inputClassName={inputClass}
+            placeholder="例）1800"
           />
         </div>
         )}
@@ -3199,12 +3206,13 @@ function AdminJobsPageInner() {
           <label htmlFor="trialHourlyPay" className={labelClass}>
             体入時給
           </label>
-          <input
+          <HourlyPayInput
             id="trialHourlyPay"
             value={form.trialHourlyPay}
-            onChange={(event) => setField("trialHourlyPay", event.target.value)}
-            className={inputClass}
-            placeholder="例）時給 2,500円"
+            onChange={(next) => setField("trialHourlyPay", next)}
+            suffix={HOURLY_PAY_SUFFIX_FROM}
+            inputClassName={inputClass}
+            placeholder="例）1500"
           />
         </div>
         )}
