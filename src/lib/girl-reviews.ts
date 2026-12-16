@@ -116,6 +116,22 @@ export function countGirlReviewsByCategory(
   return { interview, cast, total: reviews.length };
 }
 
+/**
+ * 口コミ評価の平均（小数1桁）と件数。
+ * 求人詳細「女の子からの評価」(GirlReviewsSection) の集計と同じ計算。
+ */
+export function summarizeGirlReviewRatings(ratings: number[]): {
+  average: number;
+  count: number;
+} {
+  if (ratings.length === 0) return { average: 0, count: 0 };
+  const sum = ratings.reduce((total, rating) => total + rating, 0);
+  return {
+    average: Math.round((sum / ratings.length) * 10) / 10,
+    count: ratings.length,
+  };
+}
+
 export function formatStarRating(rating: number): string {
   const clamped = Math.min(5, Math.max(1, Math.round(rating)));
   return "★".repeat(clamped) + "☆".repeat(5 - clamped);

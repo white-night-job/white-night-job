@@ -47,7 +47,9 @@ import {
 } from "@/lib/shop-boosts";
 import { isNewListingJob, isNewlyOpenedShopJob, parseOpenDateFromBody, parsePostedAtFromBody } from "@/lib/job-listing";
 import { excludeSoftDeletedJobs } from "@/lib/job-soft-delete";
+import { getGirlReviewSummariesForJobs } from "@/lib/girl-reviews-db";
 import { createSupabaseAdmin } from "@/lib/supabase";
+import type { Job } from "@/types/job";
 
 /** Persist plan + related flags; ranking/pickup/AI come from form (admin may override). */
 function planMetaToRow(body: Record<string, unknown>): Record<string, unknown> {
@@ -103,6 +105,30 @@ function resolveSaveIntent(body: Record<string, unknown>): {
   }
   // Default for create: draft (never auto-publish)
   return { intent: "draft", targetStatus: "draft" };
+}
+
+/**
+ * トップページの店舗カード用に、口コミ評価（平均・件数）を一括で付与する。
+ * 口コミは全店舗分を1クエリで取得し、店舗ごとの個別通信はしない。
+ * 取得に失敗しても一覧自体は返す（カードは評価表示なしになる）。
+ */
+async function withGirlReviewSummaries(
+  supabase: ReturnType<typeof createSupabaseAdmin>,
+  jobs: Job[],
+): Promise<Job[]> {
+  try {
+    const summaries = await getGirlReviewSummariesForJobs(
+      supabase,
+      jobs.map((job) => job.id),
+    );
+    return jobs.map((job) => ({
+      ...job,
+      girlReviewSummary: summaries[job.id] ?? { average: 0, count: 0 },
+    }));
+  } catch (error) {
+    console.error("[api/jobs] girl review summaries failed", error);
+    return jobs;
+  }
 }
 
 export async function GET(request: Request) {
@@ -201,12 +227,16 @@ export async function GET(request: Request) {
           ),
         )
         .map((row) => rowToJob(row));
-      return NextResponse.json({ jobs });
+      return NextResponse.json({
+        jobs: await withGirlReviewSummaries(supabase, jobs),
+      });
     }
 
     if (listing === "new-open") {
       const jobs = rows.map((row) => rowToJob(row));
-      return NextResponse.json({ jobs });
+      return NextResponse.json({
+        jobs: await withGirlReviewSummaries(supabase, jobs),
+      });
     }
 
     const createdAtMap = Object.fromEntries(

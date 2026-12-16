@@ -3,8 +3,10 @@ import {
   countGirlReviewsByCategory,
   rowToAdminGirlReview,
   rowToGirlReview,
+  summarizeGirlReviewRatings,
   type GirlReviewRow,
 } from "@/lib/girl-reviews";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createSupabaseAdmin } from "@/lib/supabase";
 import type {
   AdminGirlReview,
@@ -30,6 +32,52 @@ export async function listGirlReviewsForJob(
 
   if (error) throw error;
   return ((data ?? []) as GirlReviewRow[]).map(rowToGirlReview);
+}
+
+/**
+ * 複数店舗の口コミ評価（平均・件数）を一括で集計する。
+ * 一覧カード用：店舗ごとに個別のクエリ／API通信をしない（口コミは1クエリで取得）。
+ * 求人詳細の「女の子からの評価」と同じ job_girl_reviews.rating を使う。
+ * 口コミのない店舗も { average: 0, count: 0 } を返す。
+ */
+export async function getGirlReviewSummariesForJobs(
+  supabase: SupabaseClient,
+  jobIds: string[],
+): Promise<Record<string, { average: number; count: number }>> {
+  const ratingsByJob = new Map<string, number[]>();
+  const uniqueIds = [...new Set(jobIds)];
+  if (uniqueIds.length === 0) return {};
+
+  // 件数が多い場合も取りこぼさないよう、URL長（ID数）と1回の取得上限（1000行）で分割する
+  const ID_CHUNK_SIZE = 100;
+  const PAGE_SIZE = 1000;
+  for (let i = 0; i < uniqueIds.length; i += ID_CHUNK_SIZE) {
+    const chunk = uniqueIds.slice(i, i + ID_CHUNK_SIZE);
+    for (let from = 0; ; from += PAGE_SIZE) {
+      const { data, error } = await supabase
+        .from("job_girl_reviews")
+        .select("job_id, rating")
+        .in("job_id", chunk)
+        .order("id", { ascending: true })
+        .range(from, from + PAGE_SIZE - 1);
+      if (error) throw error;
+
+      const rows = (data ?? []) as Array<{ job_id: string; rating: number }>;
+      for (const row of rows) {
+        const list = ratingsByJob.get(row.job_id) ?? [];
+        list.push(Number(row.rating));
+        ratingsByJob.set(row.job_id, list);
+      }
+      if (rows.length < PAGE_SIZE) break;
+    }
+  }
+
+  return Object.fromEntries(
+    uniqueIds.map((id) => [
+      id,
+      summarizeGirlReviewRatings(ratingsByJob.get(id) ?? []),
+    ]),
+  );
 }
 
 export async function getGirlReviewCountsForJob(

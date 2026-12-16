@@ -118,6 +118,12 @@ export interface Job {
   otherBenefits?: string[];
   isVerified: boolean;
   imageUrl?: string;
+  /**
+   * 女の子からの評価の集計（トップページの店舗カード用）。
+   * 求人詳細の「女の子からの評価」と同じ口コミデータ（平均・件数）。
+   * 一覧APIが一括で付与する。未取得の場合は undefined。
+   */
+  girlReviewSummary?: { average: number; count: number };
   storeImages?: string[];
   /** 本入時給（表示用）。未設定は非表示 */
   regularHourlyPay?: string;
