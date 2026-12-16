@@ -78,22 +78,6 @@ export async function GET(request: Request) {
     }
 
     const config = getMapsConfigStatus();
-    // 座標は取れたが Embed キーが無く iframe を返せない場合
-    if (result.provider !== "google-embed" || !result.embedUrl) {
-      return NextResponse.json(
-        {
-          ...result,
-          error: "embed_key_missing",
-          config,
-        },
-        {
-          status: 503,
-          headers: {
-            "Cache-Control": "private, no-store",
-          },
-        },
-      );
-    }
 
     return NextResponse.json(
       {

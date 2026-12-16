@@ -6,7 +6,6 @@ export type GeoPoint = {
 export type GeocodeResult = GeoPoint & {
   embedUrl: string;
   mapsUrl: string;
-  /** google-embed = iframe 表示可 / none = キー未設定などで埋め込み不可（外部リンクは可） */
   provider: "google-embed" | "none";
   placeId?: string;
 };
@@ -262,6 +261,39 @@ async function geocodeWithNominatim(address: string): Promise<GeoPoint | null> {
   return acceptPoint(address, parsePoint(first.lat, first.lon));
 }
 
+/**
+ * 国土地理院 住所検索API（キー不要・日本の住所に強い）。
+ * 座標の取得のみに使用し、地図表示には使わない。
+ */
+async function geocodeWithGsi(address: string): Promise<GeoPoint | null> {
+  const url = new URL("https://msearch.gsi.go.jp/address-search/AddressSearch");
+  url.searchParams.set("q", address);
+
+  const response = await fetch(url.toString(), {
+    headers: { Accept: "application/json" },
+    cache: "no-store",
+    signal: AbortSignal.timeout(6000),
+  });
+  if (!response.ok) {
+    console.error("[geocode] gsi http", response.status);
+    return null;
+  }
+
+  const data = (await response.json()) as Array<{
+    geometry?: { coordinates?: [number, number] };
+    properties?: { title?: string };
+  }>;
+  const first = data[0];
+  const coords = first?.geometry?.coordinates;
+  if (!coords) return null;
+
+  // 住所が札幌なのに別地域が返った場合は却下
+  const title = first.properties?.title ?? "";
+  if (/札幌/.test(address) && !/札幌/.test(title)) return null;
+
+  return acceptPoint(address, parsePoint(coords[1], coords[0]));
+}
+
 function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -272,8 +304,8 @@ export type GeocodeLookupResult = {
 };
 
 /**
- * 住所を緯度経度へ変換する。
- * Google Geocoding API キーがあれば優先、なければ Nominatim。
+ * 住所を緯度経度へ変換する（座標取得のみ。地図表示は Google）。
+ * 順序: Google Geocoding（キーがある場合）→ 国土地理院 → Nominatim（最終手段）。
  */
 export async function geocodeAddress(
   address: string,
@@ -294,18 +326,30 @@ export async function geocodeAddress(
   let hit: GeocodeLookupResult | null = null;
 
   try {
-    for (let i = 0; i < candidates.length; i += 1) {
-      const candidate = candidates[i];
+    for (const candidate of candidates) {
       if (googleKey) {
         const googleHit = await geocodeWithGoogle(candidate, googleKey);
         if (googleHit) {
           hit = googleHit;
           break;
         }
-      } else {
-        // Nominatim は利用規約上、連続リクエストを開ける
+      }
+      try {
+        const gsiPoint = await geocodeWithGsi(candidate);
+        if (gsiPoint) {
+          hit = { point: gsiPoint };
+          break;
+        }
+      } catch (error) {
+        console.error("[geocode] gsi failed", error);
+      }
+    }
+
+    if (!hit) {
+      // 最終手段: Nominatim（連続リクエストは間隔を空ける）
+      for (let i = 0; i < Math.min(candidates.length, 3); i += 1) {
         if (i > 0) await sleep(1100);
-        const point = await geocodeWithNominatim(candidate);
+        const point = await geocodeWithNominatim(candidates[i]);
         if (point) {
           hit = { point };
           break;
@@ -341,38 +385,28 @@ export function buildSingleMarkerMapsUrl(
 }
 
 /**
- * Google Maps Embed API による埋め込み（roadmap・赤いピン1本）。
- * OSM / レガシー output=embed は使わない（空白・不鮮明のため）。
+ * 通常の Google マップ埋め込み（APIキー不要）。
+ * 当初から正常動作していた maps.google.com の output=embed を、
+ * 住所検索ではなく緯度経度指定にして赤いピンを1本だけ表示する。
+ * （OpenStreetMap は使用しない）
  */
 export function buildSingleMarkerEmbedUrl(
   point: GeoPoint,
   zoom: number = JOB_MAP_DEFAULT_ZOOM,
-  placeId?: string,
 ): {
   embedUrl: string;
   provider: GeocodeResult["provider"];
 } {
-  const embedKey = getGoogleEmbedKey();
-  if (!embedKey) {
-    return { embedUrl: "", provider: "none" };
-  }
-
-  const query = placeId?.trim()
-    ? `place_id:${placeId.trim()}`
-    : `${point.lat},${point.lng}`;
-
-  const params = new URLSearchParams({
-    key: embedKey,
-    q: query,
-    zoom: String(zoom),
-    language: "ja",
-    maptype: "roadmap",
-  });
-
+  const coords = `${point.lat},${point.lng}`;
   return {
     provider: "google-embed",
-    embedUrl: `https://www.google.com/maps/embed/v1/place?${params.toString()}`,
+    embedUrl: `https://maps.google.com/maps?q=${coords}&ll=${coords}&hl=ja&z=${zoom}&t=m&output=embed`,
   };
+}
+
+/** 座標が取得できない場合のみ使う、住所指定の Google 埋め込み（従来の実装） */
+export function buildAddressFallbackEmbedUrl(address: string): string {
+  return `https://maps.google.com/maps?q=${encodeURIComponent(address.trim())}&hl=ja&z=17&output=embed`;
 }
 
 export function buildGeocodeResultFromPoint(
@@ -382,7 +416,6 @@ export function buildGeocodeResultFromPoint(
   const { embedUrl, provider } = buildSingleMarkerEmbedUrl(
     point,
     JOB_MAP_DEFAULT_ZOOM,
-    placeId,
   );
   return {
     ...point,

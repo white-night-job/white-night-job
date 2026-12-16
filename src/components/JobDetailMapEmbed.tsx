@@ -1,7 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import type { GeocodeResult } from "@/lib/geocode-address";
+import {
+  buildAddressFallbackEmbedUrl,
+  type GeocodeResult,
+} from "@/lib/geocode-address";
 
 type JobDetailMapEmbedProps = {
   address: string;
@@ -18,6 +21,16 @@ type LoadState =
   | { status: "ready"; map: GeocodeResult }
   | { status: "error"; message: string; mapsUrl?: string };
 
+function buildAddressFallbackMap(address: string): GeocodeResult {
+  return {
+    lat: 0,
+    lng: 0,
+    provider: "google-embed",
+    embedUrl: buildAddressFallbackEmbedUrl(address),
+    mapsUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address.trim())}`,
+  };
+}
+
 function isGoogleEmbedReady(map: GeocodeResult | null | undefined): map is GeocodeResult {
   return Boolean(
     map &&
@@ -30,9 +43,10 @@ function isGoogleEmbedReady(map: GeocodeResult | null | undefined): map is Geoco
 }
 
 /**
- * 求人詳細の店舗地図（Google Maps Embed）。
- * - 緯度経度 / Place ID で単一ピン表示（住所文字列の曖昧検索は使わない）
- * - ズーム 17 前後で道路・建物が見える縮尺
+ * 求人詳細の店舗地図（通常の Google マップ・APIキー不要）。
+ * - 緯度経度指定で赤いピン1本・ズーム18
+ * - 座標は国土地理院 API 等で取得しDBにキャッシュ
+ * - 座標未取得時のみ住所指定の Google 埋め込みにフォールバック
  * - OpenStreetMap は使用しない
  */
 export function JobDetailMapEmbed({
@@ -99,35 +113,17 @@ export function JobDetailMapEmbed({
           return;
         }
 
-        const mapsUrl =
-          typeof data.mapsUrl === "string" && data.mapsUrl
-            ? data.mapsUrl
-            : typeof data.lat === "number" && typeof data.lng === "number"
-              ? `https://www.google.com/maps?q=${data.lat},${data.lng}&ll=${data.lat},${data.lng}&z=17&hl=ja`
-              : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(trimmed)}`;
-
-        if (data.config?.hasEmbedKey === false) {
-          setState({
-            status: "error",
-            message:
-              "Googleマップの表示設定が完了していません。管理者にお問い合わせください。",
-            mapsUrl,
-          });
-          return;
-        }
-
+        // 座標が取得できない場合のみ、従来どおり住所指定の Google 埋め込みで表示
         setState({
-          status: "error",
-          message: "地図の位置情報を取得できませんでした。",
-          mapsUrl,
+          status: "ready",
+          map: buildAddressFallbackMap(trimmed),
         });
       } catch (error) {
         if (signal?.aborted) return;
         console.error("[JobDetailMapEmbed]", error);
         setState({
-          status: "error",
-          message: "地図の読み込みに失敗しました。",
-          mapsUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(trimmed)}`,
+          status: "ready",
+          map: buildAddressFallbackMap(trimmed),
         });
       }
     },
@@ -156,8 +152,7 @@ export function JobDetailMapEmbed({
             title={`${shopName}の地図`}
             src={state.map.embedUrl}
             loading="eager"
-            referrerPolicy="origin-when-cross-origin"
-            allow="fullscreen; geolocation"
+            referrerPolicy="no-referrer-when-downgrade"
             allowFullScreen
           />
         ) : state.status === "loading" ? (

@@ -2224,6 +2224,10 @@
   }
 
   .listing-card-image {
+    /* 全カード共通の画像サイズ（横幅は全カード同一のため縦横比も統一） */
+    box-sizing: border-box;
+    flex-shrink: 0;
+    height: 7rem;
     overflow: hidden;
     margin: 0.5rem 0.5rem 0;
     border-radius: 0.5rem;
@@ -2237,18 +2241,19 @@
     display: block;
     width: 100%;
     max-width: 100%;
+    height: 100%;
+    object-fit: cover;
   }
 
   .listing-card-image-placeholder {
     display: flex;
-    height: 7rem;
     align-items: center;
     justify-content: center;
     background: linear-gradient(145deg, #2a2218 0%, #111111 100%);
   }
 
   @media (min-width: 640px) {
-    .listing-card-image-placeholder {
+    .listing-card-image {
       height: 8rem;
     }
   }
@@ -2271,6 +2276,18 @@
     font-weight: 700;
     line-height: 1.3;
     color: #111111;
+    /* 1行でも2行分の高さを確保 */
+    min-height: 2.6em;
+  }
+
+  /* エリア・職種・時給（営業時間）の行高を統一して位置を揃える */
+  .listing-card-info {
+    margin-bottom: 0.75rem;
+  }
+
+  .listing-card-info > div {
+    min-height: 1.5rem;
+    align-items: center;
   }
 
   @media (min-width: 640px) {

@@ -67,7 +67,7 @@ export function CompactJobCard({
 
   if (isPremium) {
     return (
-      <JobImpressionTracker jobId={job.id}>
+      <JobImpressionTracker jobId={job.id} className="h-full">
       <article id={cardId} className="listing-job-card relative">
         <JobDetailPrefetch jobId={job.id} />
         <div className="absolute right-2 top-2 z-10 flex items-center gap-1.5">
@@ -84,13 +84,13 @@ export function CompactJobCard({
           <ListingBadge badge={badge} offsetForSample={showSample} />
         )}
 
-        <Link href={detailHref} scroll={false} prefetch className="block">
+        <Link href={detailHref} scroll={false} prefetch className="flex flex-1 flex-col">
           {job.imageUrl ? (
             <div className="listing-card-image">
               <img
                 src={job.imageUrl}
                 alt={`${job.shopName}の${storeInfoOnly ? "店舗情報" : "求人"}｜${IMAGE_ALT_BRAND}`}
-                className="h-28 w-full object-cover sm:h-32"
+                className="h-full w-full object-cover"
               />
             </div>
           ) : (
@@ -103,7 +103,7 @@ export function CompactJobCard({
 
           <div className="listing-card-body">
             <h3 className="listing-card-name">{job.shopName}</h3>
-            <dl className="mt-2 space-y-1 text-xs">
+            <dl className="listing-card-info mt-2 space-y-1 text-xs">
               <div className="flex gap-1.5">
                 <dt className="shrink-0 font-semibold text-[#111111]/45">エリア</dt>
                 <dd className="line-clamp-1 text-[#111111]/70">{formatLocation(job)}</dd>
