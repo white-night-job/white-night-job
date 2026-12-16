@@ -7505,6 +7505,8 @@ body.job-detail-mobile-apply-visible.compare-bar-visible {
 
 .jd-req-group-title {
   margin: 0;
+  align-self: center;
+  text-align: left;
   font-size: 0.8125rem;
   font-weight: 600;
   letter-spacing: 0.02em;

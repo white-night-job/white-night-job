@@ -939,7 +939,9 @@ export function JobDetailView({
                             {benefitGroups.map((group) => (
                               <div key={group.title} className="jd-req-group">
                                 <h4 className="jd-req-group-title">
-                                  {group.title}
+                                  {group.title === "お給料について"
+                                    ? "お給料"
+                                    : group.title}
                                 </h4>
                                 <ul className="jd-req-chips">
                                   {group.items.map((benefit) => (
