@@ -1,5 +1,17 @@
 "use client";
 
+import {
+  AlertTriangle,
+  Award,
+  BarChart3,
+  CheckCircle2,
+  ClipboardList,
+  Eye,
+  Flag,
+  Target,
+  TrendingUp,
+  Wrench,
+} from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { MonthlyApplicationChart } from "@/components/MonthlyApplicationChart";
 import { ShopMonthlyImpressionBarChart } from "@/components/ShopMonthlyImpressionBarChart";
@@ -149,12 +161,6 @@ const PRIORITY_LABEL: Record<AdvicePriorityLevel, string> = {
   low: "低",
 };
 
-const PRIORITY_TONE: Record<AdvicePriorityLevel, string> = {
-  high: "bg-red-50 text-red-800 border-red-200",
-  medium: "bg-amber-50 text-amber-900 border-amber-200",
-  low: "bg-slate-50 text-slate-700 border-slate-200",
-};
-
 function groupAdvicesByPriority(advices: ImprovementAdvice[]) {
   const groups: Record<AdvicePriorityLevel, ImprovementAdvice[]> = {
     high: [],
@@ -165,6 +171,148 @@ function groupAdvicesByPriority(advices: ImprovementAdvice[]) {
     groups[advice.priorityLevel].push(advice);
   }
   return groups;
+}
+
+const PRIORITY_STYLE: Record<
+  AdvicePriorityLevel,
+  {
+    bar: string;
+    text: string;
+    badge: string;
+    soft: string;
+    border: string;
+    label: string;
+  }
+> = {
+  high: {
+    bar: "bg-red-500",
+    text: "text-red-700",
+    badge: "border-red-200 bg-red-50 text-red-700",
+    soft: "bg-red-50",
+    border: "border-red-200",
+    label: "text-red-700",
+  },
+  medium: {
+    bar: "bg-orange-500",
+    text: "text-orange-700",
+    badge: "border-orange-200 bg-orange-50 text-orange-700",
+    soft: "bg-orange-50",
+    border: "border-orange-200",
+    label: "text-orange-700",
+  },
+  low: {
+    bar: "bg-blue-500",
+    text: "text-blue-700",
+    badge: "border-blue-200 bg-blue-50 text-blue-700",
+    soft: "bg-blue-50",
+    border: "border-blue-200",
+    label: "text-blue-700",
+  },
+};
+
+const PRIORITY_RANK: Record<AdvicePriorityLevel, number> = {
+  high: 0,
+  medium: 1,
+  low: 2,
+};
+
+/** 数値＋単位（%・件・枚など）を大きく太字にする */
+const NUMBER_PATTERN =
+  /(\d[\d,]*(?:\.\d+)?\s?(?:%|件|枚|文字|回|日|位|pt))/g;
+
+function HighlightNumbers({
+  text,
+  className,
+}: {
+  text: string;
+  className: string;
+}) {
+  const parts = text.split(NUMBER_PATTERN);
+  return (
+    <>
+      {parts.map((part, index) =>
+        index % 2 === 1 ? (
+          <strong
+            key={index}
+            className={`mx-0.5 text-base font-extrabold tabular-nums sm:text-lg ${className}`}
+          >
+            {part}
+          </strong>
+        ) : (
+          <span key={index}>{part}</span>
+        ),
+      )}
+    </>
+  );
+}
+
+function PriorityBadge({ level }: { level: AdvicePriorityLevel }) {
+  return (
+    <span
+      className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-bold ${PRIORITY_STYLE[level].badge}`}
+    >
+      <Flag className="h-3 w-3" aria-hidden="true" />
+      優先度 {PRIORITY_LABEL[level]}
+    </span>
+  );
+}
+
+/** 提案IDから見出しを決める（分析ロジックは変更しない） */
+function adviceTitle(id: string): string {
+  if (/^main-image/.test(id)) return "トップ画像を見直す";
+  if (/^line-url/.test(id)) return "LINE応募URLを登録する";
+  if (/^line-cta/.test(id)) return "LINE応募への誘導を強める";
+  if (/^maintain/.test(id)) return "現在の導線を維持する";
+  if (/^boost|^impressions-down-boost/.test(id)) return "上位表示で露出を増やす";
+  if (/^rank-ok/.test(id)) return "検索条件との一致を確認する";
+  if (/^stale-update/.test(id)) return "求人情報を更新する";
+  if (/^store-images|^photos-for-apply/.test(id)) return "店内画像を追加する";
+  if (/^intro-salary/.test(id)) return "紹介文・時給を見直す";
+  if (/^salary/.test(id)) return "時給を入力する";
+  if (/^introduction/.test(id)) return "紹介文を充実させる";
+  if (/^title-image/.test(id)) return "一覧のタイトル・画像を見直す";
+  if (/^girl-reviews-high-avg/.test(id)) return "高評価の口コミをさらに増やす";
+  if (/^girl-reviews/.test(id)) return "女の子の口コミを増やす";
+  if (/^benefits/.test(id)) return "待遇項目を追加する";
+  if (/^description/.test(id)) return "「どんなお店？」を入力する";
+  if (/^access-hours/.test(id)) return "営業時間・アクセスを入力する";
+  if (/^apply-content|^zero-apply/.test(id)) return "応募につながる内容を見直す";
+  return "改善ポイント";
+}
+
+function splitSentences(value: string): string[] {
+  return value
+    .split(/(?<=。)/)
+    .map((sentence) => sentence.trim())
+    .filter(Boolean);
+}
+
+function AdviceBlock2({
+  icon,
+  label,
+  labelClass,
+  boxClass,
+  children,
+}: {
+  icon: ReactNode;
+  label: string;
+  labelClass: string;
+  boxClass: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className={`rounded-lg border p-2.5 sm:p-3 ${boxClass}`}>
+      <p
+        className={`flex items-center gap-1.5 text-xs font-bold ${labelClass}`}
+      >
+        {icon}
+        {label}
+      </p>
+      <div className="mt-1 text-sm leading-relaxed text-charcoal">
+        {children}
+      </div>
+    </div>
+  );
 }
 
 function ConcreteAdviceList({
@@ -184,131 +332,395 @@ function ConcreteAdviceList({
     );
   }
 
+  // 複数のカードで同じ説明文（例：応募状況の説明）を繰り返さない
+  const shownSentences = new Set<string>();
+
   return (
-    <ol className="mt-2 space-y-3">
-      {advices.map((advice, index) => (
-        <li
-          key={advice.id}
-          className="rounded-xl border border-gold/20 bg-white p-3.5"
-        >
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gold/20 text-xs font-semibold text-gold-dark">
-              {index + 1}
-            </span>
+    <ol className="mt-3 space-y-3">
+      {advices.map((advice, index) => {
+        const style = PRIORITY_STYLE[advice.priorityLevel];
+        const sentences = splitSentences(advice.issue);
+        const fresh = sentences.filter((s) => !shownSentences.has(s));
+        const issueSentences = fresh.length > 0 ? fresh : sentences.slice(-1);
+        for (const s of sentences) shownSentences.add(s);
+        const issueText = issueSentences.join("");
+
+        return (
+          <li
+            key={advice.id}
+            className="relative overflow-hidden rounded-xl border border-gold/25 bg-white shadow-sm"
+          >
             <span
-              className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${PRIORITY_TONE[advice.priorityLevel]}`}
-            >
-              優先度：{PRIORITY_LABEL[advice.priorityLevel]}
-            </span>
-          </div>
-          <p className="mt-2 text-sm leading-relaxed text-charcoal">
-            {advice.action}
-          </p>
-          <p className="mt-1.5 text-xs leading-relaxed text-muted">
-            {advice.issue}
-          </p>
-          <p className="mt-1.5 text-xs leading-relaxed text-charcoal/80">
-            期待効果：{advice.expectedEffect}
-          </p>
-          <p className="mt-1 text-[11px] leading-relaxed text-muted">
-            理由：{advice.reason}
-          </p>
-        </li>
-      ))}
+              aria-hidden="true"
+              className={`absolute inset-y-0 left-0 w-1.5 ${style.bar}`}
+            />
+            <div className="space-y-2.5 p-3 pl-4 sm:p-4 sm:pl-5">
+              <div className="flex items-start gap-2.5">
+                <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-charcoal font-serif text-sm font-bold text-gold">
+                  {index + 1}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <PriorityBadge level={advice.priorityLevel} />
+                  <h4 className="mt-1 text-base font-extrabold leading-snug text-charcoal sm:text-lg">
+                    {adviceTitle(advice.id)}
+                  </h4>
+                </div>
+              </div>
+
+              <AdviceBlock2
+                icon={<AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />}
+                label="現在の問題点"
+                labelClass={style.label}
+                boxClass={`${style.soft} ${style.border}`}
+              >
+                <HighlightNumbers text={issueText} className={style.text} />
+              </AdviceBlock2>
+
+              <AdviceBlock2
+                icon={<Wrench className="h-3.5 w-3.5" aria-hidden="true" />}
+                label="具体的な改善方法"
+                labelClass="text-gold-dark"
+                boxClass="border-gold/30 bg-ivory/60"
+              >
+                {advice.action}
+              </AdviceBlock2>
+
+              <AdviceBlock2
+                icon={<TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />}
+                label="期待効果"
+                labelClass="text-[#047a3b]"
+                boxClass="border-[#047a3b]/25 bg-[#047a3b]/5"
+              >
+                <span className="font-semibold">{advice.expectedEffect}</span>
+              </AdviceBlock2>
+
+              <p className="border-t border-gold/15 pt-2 text-[11px] leading-relaxed text-muted">
+                根拠：{advice.reason}
+              </p>
+            </div>
+          </li>
+        );
+      })}
     </ol>
   );
 }
 
-function AuditField({
-  label,
-  children,
-}: {
-  label: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className="mt-1.5">
-      <p className="text-[11px] font-medium text-muted">{label}</p>
-      <p className="text-sm leading-relaxed text-charcoal">{children}</p>
-    </div>
-  );
-}
+/** 改善が必要なセクションごとの独立カード（プレミアム限定） */
+function ImprovementNeededSections({ audit }: { audit: PremiumSectionAudit }) {
+  const { items, counts } = audit;
 
-/** プレミアム限定：求人詳細ページ全体の詳細分析（件数の上限なし） */
-function SectionAuditView({ audit }: { audit: PremiumSectionAudit }) {
-  const { items, sections, counts } = audit;
+  const groups = audit.sections.map((section) => {
+    const sectionItems = items.filter((item) => item.sectionKey === section.key);
+    const top = sectionItems.reduce<AdvicePriorityLevel>(
+      (best, item) =>
+        PRIORITY_RANK[item.priorityLevel] < PRIORITY_RANK[best]
+          ? item.priorityLevel
+          : best,
+      "low",
+    );
+    return { ...section, items: sectionItems, top };
+  })
+    .filter((group) => group.items.length > 0)
+    .sort(
+      (a, b) =>
+        PRIORITY_RANK[a.top] - PRIORITY_RANK[b.top] ||
+        b.items.length - a.items.length,
+    );
 
   return (
     <div>
-      <p className="text-xs font-medium text-muted">
-        求人詳細ページの項目別分析
-      </p>
-      <p className="mt-1 text-xs leading-relaxed text-muted">
-        登録されている求人情報をもとに、求人詳細ページの各セクションを確認しています。
-        件数の上限はありません。
-      </p>
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <h4 className="flex items-center gap-2 text-lg font-extrabold text-charcoal sm:text-xl">
+          <ClipboardList
+            className="h-5 w-5 text-gold-dark"
+            aria-hidden="true"
+          />
+          求人情報の改善が必要な項目
+        </h4>
+        {counts.total > 0 && (
+          <p className="text-sm font-bold text-charcoal">
+            <span className="font-serif text-2xl font-extrabold text-red-600 sm:text-3xl">
+              {counts.total}
+            </span>
+            件
+          </p>
+        )}
+      </div>
 
-      <ul className="mt-2 flex flex-wrap gap-1.5">
-        {sections.map((section) => (
-          <li
-            key={section.key}
-            className={`rounded-full border px-2.5 py-1 text-xs ${
-              section.itemCount > 0
-                ? "border-amber-300/70 bg-amber-50 text-amber-900"
-                : "border-[#047a3b]/25 bg-[#047a3b]/5 text-[#047a3b]"
-            }`}
-          >
-            {section.label}
-            {section.itemCount > 0 ? `：${section.itemCount}件` : "：問題なし"}
-          </li>
-        ))}
-      </ul>
-
-      {items.length === 0 ? (
-        <p className="mt-3 text-sm text-muted">
+      {counts.total === 0 ? (
+        <p className="mt-2 rounded-lg border border-[#047a3b]/25 bg-[#047a3b]/5 p-3 text-sm font-semibold text-[#047a3b]">
           登録内容から指摘できる不足・不備は見つかりませんでした。
         </p>
       ) : (
         <>
-          <p className="mt-3 text-xs text-muted">
-            改善項目 {counts.total}件（優先度 高{counts.high} / 中{counts.medium}{" "}
-            / 低{counts.low}）
-          </p>
-          <ol className="mt-2 space-y-3">
-            {items.map((item, index) => (
-              <li
-                key={item.id}
-                className="rounded-xl border border-gold/20 bg-white p-3.5"
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {(["high", "medium", "low"] as const).map((level) => (
+              <span
+                key={level}
+                className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${PRIORITY_STYLE[level].badge}`}
               >
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gold/20 text-xs font-semibold text-gold-dark">
-                    {index + 1}
-                  </span>
-                  <span className="rounded-full border border-gold/30 bg-ivory/60 px-2 py-0.5 text-[11px] font-medium text-charcoal">
-                    {item.section}
-                  </span>
-                  <span
-                    className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${PRIORITY_TONE[item.priorityLevel]}`}
-                  >
-                    優先度：{PRIORITY_LABEL[item.priorityLevel]}
-                  </span>
-                </div>
-                <AuditField label="現在の問題点">{item.problem}</AuditField>
-                <AuditField label="具体的な改善方法">
-                  {item.improvement}
-                </AuditField>
-                <AuditField label="改善する理由">{item.reason}</AuditField>
-                <AuditField label="期待できる効果">{item.effect}</AuditField>
-                {item.inTopAdvice && (
-                  <p className="mt-2 text-[11px] leading-relaxed text-muted">
-                    ※ 「具体的な改善内容」でも優先課題として取り上げています。
-                  </p>
-                )}
-              </li>
+                優先度{PRIORITY_LABEL[level]}　{counts[level]}件
+              </span>
             ))}
-          </ol>
+          </div>
+
+          <ul className="mt-3 space-y-3">
+            {groups.map((group) => {
+              const style = PRIORITY_STYLE[group.top];
+              const sorted = [...group.items].sort(
+                (a, b) =>
+                  PRIORITY_RANK[a.priorityLevel] -
+                  PRIORITY_RANK[b.priorityLevel],
+              );
+              return (
+                <li
+                  key={group.key}
+                  className="relative overflow-hidden rounded-xl border border-gold/25 bg-white shadow-sm"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`absolute inset-y-0 left-0 w-1.5 ${style.bar}`}
+                  />
+                  <div className="p-3 pl-4 sm:p-4 sm:pl-5">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <PriorityBadge level={group.top} />
+                        <h5 className="mt-1 text-lg font-extrabold leading-snug text-charcoal sm:text-xl">
+                          {group.label}
+                        </h5>
+                      </div>
+                      <p className="shrink-0 text-right">
+                        <span
+                          className={`font-serif text-3xl font-extrabold leading-none sm:text-4xl ${style.text}`}
+                        >
+                          {group.items.length}
+                        </span>
+                        <span className="ml-0.5 text-sm font-bold text-charcoal">
+                          件
+                        </span>
+                        <span className="block text-[10px] font-medium text-muted">
+                          不足・不備
+                        </span>
+                      </p>
+                    </div>
+
+                    <ul className="mt-3 divide-y divide-gold/15 border-t border-gold/15">
+                      {sorted.map((item) => {
+                        const itemStyle = PRIORITY_STYLE[item.priorityLevel];
+                        const steps = item.improvement.split(" ／ ");
+                        return (
+                          <li key={item.id} className="py-3 last:pb-0">
+                            <div className="flex items-start gap-2">
+                              <span
+                                aria-hidden="true"
+                                className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${itemStyle.bar}`}
+                              />
+                              <p className="text-sm font-semibold leading-relaxed text-charcoal">
+                                <HighlightNumbers
+                                  text={item.problem}
+                                  className={itemStyle.text}
+                                />
+                              </p>
+                            </div>
+                            <div className="mt-2 rounded-lg border border-gold/30 bg-ivory/60 p-2.5">
+                              <p className="flex items-center gap-1.5 text-xs font-bold text-gold-dark">
+                                <Wrench
+                                  className="h-3.5 w-3.5"
+                                  aria-hidden="true"
+                                />
+                                追加・修正すべき内容
+                              </p>
+                              {steps.length > 1 ? (
+                                <ul className="mt-1 space-y-1">
+                                  {steps.map((step) => (
+                                    <li
+                                      key={step}
+                                      className="flex gap-1.5 text-sm leading-relaxed text-charcoal"
+                                    >
+                                      <span
+                                        aria-hidden="true"
+                                        className="text-gold-dark"
+                                      >
+                                        ▸
+                                      </span>
+                                      <span>{step}</span>
+                                    </li>
+                                  ))}
+                                </ul>
+                              ) : (
+                                <p className="mt-1 text-sm leading-relaxed text-charcoal">
+                                  {item.improvement}
+                                </p>
+                              )}
+                            </div>
+                            <details className="mt-1.5 text-[11px] leading-relaxed text-muted">
+                              <summary className="cursor-pointer select-none font-medium">
+                                理由と期待効果
+                              </summary>
+                              <p className="mt-1">理由：{item.reason}</p>
+                              <p>期待効果：{item.effect}</p>
+                              {item.inTopAdvice && (
+                                <p>
+                                  ※「具体的な改善内容」でも優先課題として取り上げています。
+                                </p>
+                              )}
+                            </details>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
         </>
       )}
+    </div>
+  );
+}
+
+function PremiumSubHeading({
+  icon,
+  children,
+}: {
+  icon: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <h4 className="flex items-center gap-2 text-base font-extrabold text-charcoal sm:text-lg">
+      {icon}
+      {children}
+    </h4>
+  );
+}
+
+/** プレミアム限定の詳細分析（表示順：改善項目 → 最大の課題 → 強み → 競合比較 → 確認指標 → 問題なし項目） */
+function PremiumAnalysisView({
+  premium,
+}: {
+  premium: NonNullable<ReportPayload["premium"]>;
+}) {
+  const audit = premium.sectionAudit;
+  const okSections = audit.sections.filter((section) => section.itemCount === 0);
+  const iconClass = "h-5 w-5 text-gold-dark";
+
+  return (
+    <div className="space-y-5 rounded-xl border border-gold/30 bg-gradient-to-b from-ivory/70 to-white p-3 sm:p-5">
+      <h3 className="flex items-center gap-2 border-b border-gold/30 pb-2 font-serif text-base font-bold text-charcoal sm:text-lg">
+        <Award className="h-5 w-5 text-gold-dark" aria-hidden="true" />
+        プレミアム限定の詳細分析
+      </h3>
+
+      {/* ① 求人情報の改善が必要な項目 */}
+      <ImprovementNeededSections audit={audit} />
+
+      {/* ② 最大の課題 */}
+      {premium.mainChallenge && (
+        <div className="rounded-xl bg-charcoal p-3.5 sm:p-4">
+          <p className="flex items-center gap-1.5 text-xs font-bold text-gold">
+            <Target className="h-4 w-4" aria-hidden="true" />
+            最大の課題
+          </p>
+          <p className="mt-1.5 text-base font-bold leading-relaxed text-white">
+            {premium.mainChallenge}
+          </p>
+        </div>
+      )}
+
+      {/* ③ 現在の強み */}
+      <div>
+        <PremiumSubHeading
+          icon={<CheckCircle2 className="h-5 w-5 text-[#047a3b]" aria-hidden="true" />}
+        >
+          現在の強み
+        </PremiumSubHeading>
+        {premium.strengths?.length ? (
+          <ul className="mt-2 space-y-1.5">
+            {premium.strengths.map((item) => (
+              <li
+                key={item}
+                className="flex gap-2 rounded-lg border border-[#047a3b]/20 bg-[#047a3b]/5 px-3 py-2 text-sm leading-relaxed text-charcoal"
+              >
+                <CheckCircle2
+                  className="mt-0.5 h-4 w-4 shrink-0 text-[#047a3b]"
+                  aria-hidden="true"
+                />
+                <span>
+                  <HighlightNumbers text={item} className="text-[#047a3b]" />
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-1.5 text-sm text-muted">計測を蓄積中です。</p>
+        )}
+      </div>
+
+      {/* ④ 競合平均との比較 */}
+      <div>
+        <PremiumSubHeading icon={<BarChart3 className={iconClass} aria-hidden="true" />}>
+          競合平均との比較
+        </PremiumSubHeading>
+        {premium.peerGaps?.length ? (
+          <ul className="mt-2 divide-y divide-gold/15 overflow-hidden rounded-lg border border-gold/25 bg-white">
+            {premium.peerGaps.map((gap) => (
+              <li
+                key={gap}
+                className="px-3 py-2 text-sm leading-relaxed text-charcoal"
+              >
+                <HighlightNumbers text={gap} className="text-charcoal" />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-1.5 text-sm text-muted">
+            同一エリア・同一業種の比較対象が足りないため、今回は省略しています。
+          </p>
+        )}
+      </div>
+
+      {/* ⑤ 次に確認すべき数値 */}
+      <div>
+        <PremiumSubHeading icon={<Eye className={iconClass} aria-hidden="true" />}>
+          次に確認すべき数値
+        </PremiumSubHeading>
+        <ul className="mt-2 flex flex-wrap gap-2">
+          {(premium.nextMetricsToWatch ?? []).map((metric) => (
+            <li
+              key={metric}
+              className="rounded-lg border border-gold/40 bg-white px-3 py-1.5 text-sm font-bold text-charcoal"
+            >
+              {metric}
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      {/* ⑥ 問題のない求人情報項目 */}
+      <div className="border-t border-gold/20 pt-3">
+        <p className="text-xs font-bold text-muted">問題のない求人情報項目</p>
+        {okSections.length === 0 ? (
+          <p className="mt-1 text-xs text-muted">
+            すべてのセクションに改善点があります。
+          </p>
+        ) : (
+          <ul className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1">
+            {okSections.map((section) => (
+              <li
+                key={section.key}
+                className="flex items-center gap-1 text-xs text-muted"
+              >
+                <CheckCircle2
+                  className="h-3.5 w-3.5 text-[#047a3b]/70"
+                  aria-hidden="true"
+                />
+                {section.label}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </div>
   );
 }
@@ -668,82 +1080,7 @@ export function ShopImprovementReport({
               )}
             </div>
 
-            {premium && (
-              <div className="space-y-3 rounded-xl border border-gold/25 bg-ivory/40 p-4">
-                <h3 className="text-sm font-semibold text-charcoal">
-                  プレミアム限定の詳細分析
-                </h3>
-
-                <div>
-                  <p className="text-xs font-medium text-muted">現在の強み</p>
-                  {premium.strengths?.length ? (
-                    <ul className="mt-1 space-y-1">
-                      {premium.strengths.map((item) => (
-                        <li
-                          key={item}
-                          className="text-sm leading-relaxed text-charcoal"
-                        >
-                          ・{item}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="mt-1 text-sm text-muted">計測を蓄積中です。</p>
-                  )}
-                </div>
-
-                {premium.mainChallenge && (
-                  <div className="rounded-xl border border-charcoal/20 bg-charcoal px-4 py-3">
-                    <p className="text-[11px] font-medium text-gold">
-                      最大の課題
-                    </p>
-                    <p className="mt-1 text-sm font-semibold leading-relaxed text-white">
-                      {premium.mainChallenge}
-                    </p>
-                  </div>
-                )}
-
-                <div>
-                  <p className="text-xs font-medium text-muted">
-                    競合平均との差
-                  </p>
-                  {premium.peerGaps?.length ? (
-                    <ul className="mt-1 space-y-1">
-                      {premium.peerGaps.map((gap) => (
-                        <li
-                          key={gap}
-                          className="text-sm leading-relaxed text-charcoal"
-                        >
-                          ・{gap}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="mt-1 text-sm text-muted">
-                      同一エリア・同一業種の比較対象が足りないため、今回は省略しています。
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <p className="text-xs font-medium text-muted">
-                    次に確認すべき数値
-                  </p>
-                  <ul className="mt-1 flex flex-wrap gap-1.5">
-                    {(premium.nextMetricsToWatch ?? []).map((metric) => (
-                      <li
-                        key={metric}
-                        className="rounded-full border border-gold/30 bg-white px-2.5 py-1 text-xs text-charcoal"
-                      >
-                        {metric}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <SectionAuditView audit={premium.sectionAudit} />
-              </div>
-            )}
+            {premium && <PremiumAnalysisView premium={premium} />}
           </div>
         )}
       </div>
