@@ -720,7 +720,12 @@ export function JobDetailView({
                       address={job.address}
                       shopName={job.shopName}
                       jobId={job.id}
-                      initialMap={buildMapResultFromStoredCoords(job)}
+                      initialMap={(() => {
+                        const stored = buildMapResultFromStoredCoords(job);
+                        return stored?.provider === "google-embed"
+                          ? stored
+                          : null;
+                      })()}
                       preview={preview}
                       onPreviewNotice={() =>
                         showPreviewNotice(

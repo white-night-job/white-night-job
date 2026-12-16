@@ -6,9 +6,13 @@ export type GeoPoint = {
 export type GeocodeResult = GeoPoint & {
   embedUrl: string;
   mapsUrl: string;
-  provider: "google-embed" | "osm-embed";
+  /** google-embed = iframe 表示可 / none = キー未設定などで埋め込み不可（外部リンクは可） */
+  provider: "google-embed" | "none";
   placeId?: string;
 };
+
+/** 店舗周辺の道路・建物が分かる初期ズーム */
+export const JOB_MAP_DEFAULT_ZOOM = 17;
 
 type CacheEntry = {
   point: GeoPoint | null;
@@ -321,43 +325,53 @@ export async function geocodeAddress(
   return hit;
 }
 
-/** Google マップを外部アプリ／タブで開く（座標直指定・単一地点） */
-export function buildSingleMarkerMapsUrl(point: GeoPoint, zoom = 16): string {
-  return `https://www.google.com/maps?q=${point.lat},${point.lng}&z=${zoom}&hl=ja`;
+/**
+ * Google マップを外部アプリ／タブで開く。
+ * Place ID または緯度経度を直接指定（住所文字列検索は使わない）。
+ */
+export function buildSingleMarkerMapsUrl(
+  point: GeoPoint,
+  zoom: number = JOB_MAP_DEFAULT_ZOOM,
+  placeId?: string,
+): string {
+  if (placeId?.trim()) {
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${point.lat},${point.lng}`)}&query_place_id=${encodeURIComponent(placeId.trim())}`;
+  }
+  return `https://www.google.com/maps?q=${point.lat},${point.lng}&ll=${point.lat},${point.lng}&z=${zoom}&hl=ja`;
 }
 
 /**
- * 埋め込み用 URL。
- * - Google Maps Embed API キーがある → 公式 place 埋め込み（赤いピン1本）
- * - ない → OSM embed + marker（レガシー output=embed は空白になるため使わない）
+ * Google Maps Embed API による埋め込み（roadmap・赤いピン1本）。
+ * OSM / レガシー output=embed は使わない（空白・不鮮明のため）。
  */
 export function buildSingleMarkerEmbedUrl(
   point: GeoPoint,
-  zoom = 16,
+  zoom: number = JOB_MAP_DEFAULT_ZOOM,
+  placeId?: string,
 ): {
   embedUrl: string;
   provider: GeocodeResult["provider"];
 } {
   const embedKey = getGoogleEmbedKey();
-  if (embedKey) {
-    return {
-      provider: "google-embed",
-      embedUrl: `https://www.google.com/maps/embed/v1/place?key=${encodeURIComponent(embedKey)}&q=${point.lat}%2C${point.lng}&zoom=${zoom}&language=ja`,
-    };
+  if (!embedKey) {
+    return { embedUrl: "", provider: "none" };
   }
 
-  const latDelta = 0.006;
-  const lngDelta = 0.008;
-  const bbox = [
-    point.lng - lngDelta,
-    point.lat - latDelta,
-    point.lng + lngDelta,
-    point.lat + latDelta,
-  ].join(",");
+  const query = placeId?.trim()
+    ? `place_id:${placeId.trim()}`
+    : `${point.lat},${point.lng}`;
+
+  const params = new URLSearchParams({
+    key: embedKey,
+    q: query,
+    zoom: String(zoom),
+    language: "ja",
+    maptype: "roadmap",
+  });
 
   return {
-    provider: "osm-embed",
-    embedUrl: `https://www.openstreetmap.org/export/embed.html?bbox=${encodeURIComponent(bbox)}&layer=mapnik&marker=${encodeURIComponent(`${point.lat},${point.lng}`)}`,
+    provider: "google-embed",
+    embedUrl: `https://www.google.com/maps/embed/v1/place?${params.toString()}`,
   };
 }
 
@@ -365,11 +379,15 @@ export function buildGeocodeResultFromPoint(
   point: GeoPoint,
   placeId?: string,
 ): GeocodeResult {
-  const { embedUrl, provider } = buildSingleMarkerEmbedUrl(point);
+  const { embedUrl, provider } = buildSingleMarkerEmbedUrl(
+    point,
+    JOB_MAP_DEFAULT_ZOOM,
+    placeId,
+  );
   return {
     ...point,
     embedUrl,
-    mapsUrl: buildSingleMarkerMapsUrl(point),
+    mapsUrl: buildSingleMarkerMapsUrl(point, JOB_MAP_DEFAULT_ZOOM, placeId),
     provider,
     ...(placeId ? { placeId } : {}),
   };
