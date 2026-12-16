@@ -38,6 +38,7 @@ import {
 import {
   getDisplayJobFaqs,
   getDisplayStoreImages,
+  hasRecruiterContent,
 } from "@/lib/job-db";
 import {
   buildJobRequirementBasicRows,
@@ -66,6 +67,7 @@ const JOB_DETAIL_FEATURES_ID = "jd-features";
 const JOB_DETAIL_STORE_INFO_ID = "jd-store-info";
 const JOB_DETAIL_PHOTOS_ID = "jd-photos";
 const JOB_DETAIL_FAQ_ID = "jd-faq";
+const JOB_DETAIL_RECRUITER_ID = "jd-recruiter";
 
 function isHourlyPayLabel(label: string): boolean {
   return label === "本入時給" || label === "体入時給" || label === "時給";
@@ -399,12 +401,16 @@ export function JobDetailView({
   const aboutShopText = job.descriptionText?.trim() ?? "";
   const hasAboutShopSection = aboutShopText.length > 0;
   const hasReviewsSection = girlReviews.length > 0;
+  const hasRecruiterSection = hasRecruiterContent(job);
   const navItems = useMemo(() => {
     /** 表示順・スクロール先: トップ → 店舗情報 → 給与形態 → 店内画像 → 口コミ → よくある質問 → 募集要項 */
     const items: JobDetailNavItem[] = [
       { id: JOB_DETAIL_TOP_ID, label: "トップ" },
       { id: JOB_DETAIL_STORE_INFO_ID, label: "店舗情報" },
     ];
+    if (hasRecruiterSection) {
+      items.push({ id: JOB_DETAIL_RECRUITER_ID, label: "担当者紹介" });
+    }
     if (conditionRows.length > 0) {
       items.push({ id: JOB_DETAIL_CONDITIONS_ID, label: "給与形態" });
     }
@@ -425,6 +431,7 @@ export function JobDetailView({
     conditionRows.length,
     displayStoreImages.length,
     hasFaqSection,
+    hasRecruiterSection,
     hasRequirementsSection,
     hasReviewsSection,
   ]);
@@ -564,6 +571,7 @@ export function JobDetailView({
                 id === JOB_DETAIL_FEATURES_ID ||
                 id === JOB_DETAIL_FAQ_ID ||
                 id === JOB_DETAIL_STORE_INFO_ID ||
+                id === JOB_DETAIL_RECRUITER_ID ||
                 id === GIRL_REVIEWS_SECTION_ID
               ) {
                 setShowExtras(true);
@@ -960,7 +968,14 @@ export function JobDetailView({
 
             {showExtras ? (
               <>
-                <RecruiterMessageSection job={job} />
+                {hasRecruiterSection ? (
+                  <div
+                    id={JOB_DETAIL_RECRUITER_ID}
+                    className="job-detail-anchor"
+                  >
+                    <RecruiterMessageSection job={job} />
+                  </div>
+                ) : null}
                 {socialLinks.length > 0 && (
                   <section className="rounded-2xl border border-gold/20 bg-gradient-to-br from-ivory to-white p-3 sm:p-5">
                     <h2 className="mb-3 text-base font-semibold text-charcoal">
