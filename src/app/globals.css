@@ -2295,9 +2295,10 @@
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
-    font-family: var(--font-sans, system-ui, sans-serif);
+    /* 店名：英字は上品なセリフ体、日本語は明朝体（他の店舗カードの店名と同じ書体・太さ） */
+    font-family: var(--font-serif, "Noto Serif JP", Georgia, serif);
     font-size: 0.9375rem;
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1.3;
     letter-spacing: 0.01em;
     color: #111111;
@@ -7573,11 +7574,11 @@ body.job-detail-mobile-apply-visible.compare-bar-visible {
   gap: 0.55rem 0.75rem;
   align-items: start;
   padding: 0.7rem 0.1rem;
-  border-bottom: 1px solid rgba(201, 169, 98, 0.22);
+  border-bottom: 1px solid #000000;
 }
 
 .jd-req-basics-row:first-child {
-  border-top: 1px solid rgba(201, 169, 98, 0.22);
+  border-top: 1px solid #000000;
 }
 
 .jd-req-basics-label {
@@ -7626,11 +7627,11 @@ body.job-detail-mobile-apply-visible.compare-bar-visible {
   align-items: start;
   width: 100%;
   padding: 0.7rem 0.1rem;
-  border-bottom: 1px solid rgba(201, 169, 98, 0.22);
+  border-bottom: 1px solid #000000;
 }
 
 .jd-req-group:first-child {
-  border-top: 1px solid rgba(201, 169, 98, 0.22);
+  border-top: 1px solid #000000;
 }
 
 .jd-req-groups + .jd-req-other {
@@ -7639,7 +7640,7 @@ body.job-detail-mobile-apply-visible.compare-bar-visible {
 
 /* カテゴリーがなく「その他待遇」だけのときも上線を揃える */
 .jd-req-benefits-heading + .jd-req-other {
-  border-top: 1px solid rgba(201, 169, 98, 0.22);
+  border-top: 1px solid #000000;
 }
 
 .jd-req-group-title {
