@@ -7,10 +7,10 @@ import {
   formatJobTypeSelectionLabel,
 } from "@/lib/job-filters";
 import { luxurySectionDivider, luxurySectionHeading } from "@/lib/luxury-styles";
-import { SusukinoSeoLinks } from "@/components/seo/SusukinoSeoLinks";
 import { JobCount } from "./JobCount";
 import { JobFilterSearch } from "./JobFilterSearch";
 import { JobList } from "./JobList";
+import { RelatedListingSections } from "./RelatedListingSections";
 
 type JobSearchSectionProps = {
   initialFilters: JobFilters;
@@ -56,7 +56,6 @@ export function JobSearchSection({
         onApply={setAppliedFilters}
         resultsPath={resultsPath}
       />
-      <SusukinoSeoLinks />
 
       {showJobList && (
       <section id="jobs-section" className={`min-w-0 max-w-full scroll-mt-20 ${luxurySectionDivider} pt-6`}>
@@ -76,6 +75,19 @@ export function JobSearchSection({
         <JobList filters={appliedFilters} />
       </section>
       )}
+
+      <RelatedListingSections
+        district={
+          appliedFilters.districts.length === 1
+            ? appliedFilters.districts[0]
+            : null
+        }
+        jobType={
+          appliedFilters.jobTypes.length === 1
+            ? appliedFilters.jobTypes[0]
+            : null
+        }
+      />
     </div>
   );
 }

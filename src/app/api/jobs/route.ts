@@ -342,7 +342,7 @@ export async function GET(request: Request) {
     }
 
     return NextResponse.json({
-      jobs: sortedJobs,
+      jobs: await withGirlReviewSummaries(supabase, sortedJobs),
       ...(applicationDetails
         ? {
             applicationDetails,

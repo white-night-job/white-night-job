@@ -13,7 +13,7 @@ create table if not exists public.site_visitors (
   first_seen_at timestamptz not null default now(),
   last_seen_at timestamptz not null default now(),
   created_at timestamptz not null default now(),
-  constraint site_visitors_visitor_id_unique unique (visitor_id)
+  constraint site_visitors_visitor_id_unique unique (visitor_id)　　
 );
 
 create index if not exists site_visitors_last_seen_at_idx

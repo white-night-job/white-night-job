@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { JobCard } from "@/components/JobCard";
+import { RelatedListingSections } from "@/components/RelatedListingSections";
 import { JsonLd } from "@/components/JsonLd";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import {
@@ -420,6 +421,11 @@ export function DistrictSeoView({
           ))}
         </ul>
       </section>
+
+      <RelatedListingSections
+        district={area.district}
+        jobType={jobTypePage?.jobType ?? null}
+      />
     </div>
   );
 }

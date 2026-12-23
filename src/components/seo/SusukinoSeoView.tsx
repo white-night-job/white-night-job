@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { JobCard } from "@/components/JobCard";
+import { RelatedListingSections } from "@/components/RelatedListingSections";
 import { JsonLd } from "@/components/JsonLd";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import {
@@ -500,6 +501,11 @@ export function SusukinoSeoView({
           )}
         </ul>
       </section>
+
+      <RelatedListingSections
+        district="すすきの"
+        jobType={jobTypePage?.jobType ?? null}
+      />
     </div>
   );
 }
