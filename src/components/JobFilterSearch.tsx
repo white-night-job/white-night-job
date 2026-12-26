@@ -17,6 +17,7 @@ import {
 } from "@/lib/luxury-styles";
 import { saveSearchHistory } from "@/lib/search-history";
 import {
+  appendJobFilterParams,
   formatDistrictSelectionLabel,
   formatJobTypeSelectionLabel,
   toggleMultiSelectValue,
@@ -281,12 +282,6 @@ export function JobFilterSearch({
     setDraftJobTypes(currentJobTypesKey ? currentJobTypesKey.split(",") : []);
     setDraftMinSalary(currentMinSalary);
     setDraftBenefits(currentBenefitsKey ? currentBenefitsKey.split(",") : []);
-
-    const hasAdvancedFilters =
-      Boolean(currentQuery) || currentBenefits.length > 0;
-    if (hasAdvancedFilters) {
-      setShowAdvanced(true);
-    }
   }, [
     currentBenefits.length,
     currentBenefitsKey,
@@ -303,26 +298,36 @@ export function JobFilterSearch({
       }
     }
 
-    document.addEventListener("mousedown", handlePointerDown);
-    document.addEventListener("touchstart", handlePointerDown);
+    // click で閉じる。touchstart / mousedown だと検索ボタン押下前にレイアウトが動き、1回目の操作が届かない。
+    document.addEventListener("click", handlePointerDown);
     return () => {
-      document.removeEventListener("mousedown", handlePointerDown);
-      document.removeEventListener("touchstart", handlePointerDown);
+      document.removeEventListener("click", handlePointerDown);
     };
   }, []);
 
+  function scrollToJobsSection() {
+    const scroll = () => {
+      document.getElementById("jobs-section")?.scrollIntoView({
+        block: "start",
+      });
+    };
+    scroll();
+    window.setTimeout(scroll, 50);
+    window.setTimeout(scroll, 200);
+  }
+
   function pushParams(filters: JobFilters) {
     const params = new URLSearchParams();
-    filters.districts.forEach((district) => params.append("district", district));
-    filters.jobTypes.forEach((jobType) => params.append("jobType", jobType));
-    if (filters.query) params.set("q", filters.query);
-    if (filters.minSalary) params.set("minSalary", filters.minSalary);
-    filters.benefits?.forEach((benefit) => params.append("benefit", benefit));
+    appendJobFilterParams(params, filters);
     const query = params.toString();
     const targetPath = resultsPath ?? pathname;
-    router.push(
-      query ? `${targetPath}?${query}#jobs-section` : `${targetPath}#jobs-section`,
-    );
+    const href = query
+      ? `${targetPath}?${query}#jobs-section`
+      : `${targetPath}#jobs-section`;
+    router.push(href, { scroll: false });
+    if (targetPath === pathname) {
+      scrollToJobsSection();
+    }
   }
 
   function toggleBenefit(benefit: string) {

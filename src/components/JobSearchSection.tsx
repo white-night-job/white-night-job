@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { JobFilters } from "@/types/job";
 import {
   formatDistrictSelectionLabel,
@@ -44,10 +44,17 @@ export function JobSearchSection({
   resultsPath,
 }: JobSearchSectionProps) {
   const [appliedFilters, setAppliedFilters] = useState<JobFilters>(initialFilters);
+  const initialFiltersKey = JSON.stringify(initialFilters);
   const filterLabel = useMemo(
     () => getFilterLabel(appliedFilters),
     [appliedFilters],
   );
+
+  useEffect(() => {
+    setAppliedFilters(initialFilters);
+    // URL の検索条件が変わったときだけ同期する。検索直後の onApply 結果は維持する。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialFiltersKey]);
 
   return (
     <div className="min-w-0 max-w-full space-y-6">

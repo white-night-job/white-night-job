@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JobSearchSection } from "@/components/JobSearchSection";
+import { JobsResultsHashScroll } from "@/components/JobsResultsHashScroll";
 import { parseJobFiltersFromParams } from "@/lib/job-filters";
 import { buildPageMetadata } from "@/lib/seo";
 import { SITE_FORMAL_NAME } from "@/lib/site";
@@ -27,6 +29,9 @@ export default async function JobsPage({ searchParams }: JobsPageProps) {
 
   return (
     <div className="mx-auto box-border w-full min-w-0 max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
+      <Suspense fallback={null}>
+        <JobsResultsHashScroll />
+      </Suspense>
       <Breadcrumbs items={[{ label: "求人一覧" }]} />
 
       <div className="mb-6 min-w-0 max-w-full">
