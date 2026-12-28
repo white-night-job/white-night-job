@@ -8807,6 +8807,19 @@ body.job-listing-preview-open {
   font-weight: 700;
   line-height: 1.35;
   color: #6f4f0c;
+  white-space: nowrap;
+}
+
+@media (max-width: 639px) {
+  .diagnosis-night-comment-lead {
+    font-size: 0.76rem;
+  }
+}
+
+@media (max-width: 359px) {
+  .diagnosis-night-comment-lead {
+    font-size: 0.66rem;
+  }
 }
 
 .diagnosis-night-comment-text {
