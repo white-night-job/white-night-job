@@ -15,11 +15,13 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { DiagnosisNightKunComment } from "@/components/DiagnosisNightKunComment";
 import { SalesStyleCharacter } from "@/components/SalesStyleCharacter";
 import { SalesStyleRecommendedJobs } from "@/components/SalesStyleRecommendedJobs";
 import { useUserSession } from "@/components/UserSessionProvider";
 import { startLiffLogin } from "@/lib/liff-auth-client";
 import { logLiffDebug, navigateToWebLineOAuth } from "@/lib/liff-login-intent";
+import { SALES_STYLE_NIGHT_KUN_COMMENTS } from "@/lib/diagnosis-night-kun-comments";
 import { MEMBER_PATHS } from "@/lib/member-access";
 import {
   SALES_STYLE_PROFILES,
@@ -207,6 +209,9 @@ export function SalesStyleDiagnosisResults({
       className="ss-result job-diagnosis-results job-diagnosis-results-visible"
       style={themeVars(main.theme)}
     >
+      <DiagnosisNightKunComment
+        comment={SALES_STYLE_NIGHT_KUN_COMMENTS[result.mainType]}
+      />
       <header className="ss-hero">
         <p className="ss-hero-eyebrow">Your Sales Style</p>
         <p className="ss-hero-lead">あなたの営業スタイルは…</p>

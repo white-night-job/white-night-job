@@ -32,6 +32,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
+import { DiagnosisNightKunComment } from "@/components/DiagnosisNightKunComment";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { JobTypeIllustration } from "@/components/JobTypeIllustration";
 import { JobTypeRecommendedJobs } from "@/components/JobTypeRecommendedJobs";
@@ -58,6 +59,7 @@ import { fetchJobs } from "@/lib/job-storage";
 import { startLiffLogin } from "@/lib/liff-auth-client";
 import { logLiffDebug, navigateToWebLineOAuth } from "@/lib/liff-login-intent";
 import { MEMBER_PATHS } from "@/lib/member-access";
+import { JOB_TYPE_NIGHT_KUN_COMMENTS } from "@/lib/diagnosis-night-kun-comments";
 import { usePreferredAreas } from "@/lib/preferred-areas-client";
 import { IMAGE_ALT_BRAND } from "@/lib/site";
 import { invalidateUserCache, writeUserCache } from "@/lib/user-data-cache";
@@ -587,6 +589,9 @@ export function JobTypeDiagnosisResults({
         </p>
       ) : null}
 
+      <DiagnosisNightKunComment
+        comment={JOB_TYPE_NIGHT_KUN_COMMENTS[result.topTwo[0].jobType]}
+      />
       <HeroResultCard item={result.topTwo[0]} />
       <DiagnosisNarrative item={result.topTwo[0]} answers={answers} />
 

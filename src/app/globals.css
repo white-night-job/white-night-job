@@ -8723,6 +8723,73 @@ body.job-listing-preview-open {
   color: #1a1612;
 }
 
+.diagnosis-night-comment {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.7rem;
+}
+
+.diagnosis-night-comment-figure {
+  width: 3.25rem;
+  height: 3.25rem;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+
+.diagnosis-night-comment-bubble {
+  position: relative;
+  min-width: 0;
+  flex: 1;
+  padding: 0.45rem 0.7rem 0.5rem;
+  border-radius: 0.85rem;
+  border: 1px solid rgba(200, 154, 42, 0.38);
+  background: linear-gradient(180deg, #fffdf8 0%, #fbf6ee 100%);
+  box-shadow:
+    0 6px 14px rgba(92, 58, 48, 0.06),
+    inset 0 1px 0 #ffffff;
+}
+
+.diagnosis-night-comment-bubble::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -6px;
+  width: 10px;
+  height: 10px;
+  transform: translateY(-50%) rotate(45deg);
+  border-bottom: 1px solid rgba(200, 154, 42, 0.38);
+  border-left: 1px solid rgba(200, 154, 42, 0.38);
+  background: #fffdf8;
+}
+
+.diagnosis-night-comment-name {
+  margin: 0 0 0.12rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1.3;
+  color: #8a6510;
+}
+
+.diagnosis-night-comment-text {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: #3a312a;
+}
+
+@media (min-width: 640px) {
+  .diagnosis-night-comment-figure {
+    width: 3.6rem;
+    height: 3.6rem;
+  }
+
+  .diagnosis-night-comment-text {
+    font-size: 0.86rem;
+  }
+}
+
 .job-diagnosis-result-card {
   position: relative;
   margin-bottom: 0.875rem;
