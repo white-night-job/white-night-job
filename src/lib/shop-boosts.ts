@@ -267,26 +267,57 @@ function emptyBoostStatsMap(jobIds: string[]): BoostStatsMap {
   );
 }
 
-export async function fetchBoostStatsForJobs(
+/** PostgREST が1回で返す行数の上限 */
+const MAX_BOOST_ROWS = 1000;
+
+/**
+ * 本日の上位表示を全店舗分まとめて取得する（求人の取得と並行して実行するため）。
+ * 取得失敗や上限到達で全件そろわない場合は null を返し、呼び出し側は求人ID指定で取得する。
+ */
+export async function fetchTodayBoostRows(
   supabase: SupabaseClient,
-  jobIds: string[],
-): Promise<BoostStatsMap> {
-  if (jobIds.length === 0) return {};
-
-  const map = emptyBoostStatsMap(jobIds);
+): Promise<BoostRow[] | null> {
   const { startIso, endIso } = getTokyoDayBounds();
-
   try {
     const { data, error } = await supabase
       .from("shop_boosts")
       .select("job_id, boosted_at")
-      .in("job_id", jobIds)
       .gte("boosted_at", startIso)
       .lt("boosted_at", endIso);
+    if (error) return null;
+    const rows = (data ?? []) as BoostRow[];
+    return rows.length < MAX_BOOST_ROWS ? rows : null;
+  } catch {
+    return null;
+  }
+}
 
-    if (error) throw error;
+/** prefetchedRows（fetchTodayBoostRows の結果）があれば、追加の問い合わせをせずに集計する。 */
+export async function fetchBoostStatsForJobs(
+  supabase: SupabaseClient,
+  jobIds: string[],
+  prefetchedRows?: BoostRow[] | null,
+): Promise<BoostStatsMap> {
+  if (jobIds.length === 0) return {};
 
-    for (const row of (data ?? []) as BoostRow[]) {
+  const map = emptyBoostStatsMap(jobIds);
+
+  try {
+    let rows = prefetchedRows;
+    if (!rows) {
+      const { startIso, endIso } = getTokyoDayBounds();
+      const { data, error } = await supabase
+        .from("shop_boosts")
+        .select("job_id, boosted_at")
+        .in("job_id", jobIds)
+        .gte("boosted_at", startIso)
+        .lt("boosted_at", endIso);
+
+      if (error) throw error;
+      rows = (data ?? []) as BoostRow[];
+    }
+
+    for (const row of rows) {
       const stats = map[row.job_id];
       if (!stats) continue;
       stats.todayCount += 1;

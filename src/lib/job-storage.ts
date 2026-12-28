@@ -55,9 +55,15 @@ export function getCachedJobById(id: string): Job | null {
   return entry.job;
 }
 
-export async function fetchJobs(filters?: JobFilters): Promise<Job[]> {
+export async function fetchJobs(
+  filters?: JobFilters,
+  options?: { signal?: AbortSignal },
+): Promise<Job[]> {
   const data = await readJson<{ jobs: Job[] }>(
-    await fetch(`/api/jobs${buildJobQuery(filters)}`, { cache: "no-store" }),
+    await fetch(`/api/jobs${buildJobQuery(filters)}`, {
+      cache: "no-store",
+      signal: options?.signal,
+    }),
   );
   seedJobByIdCache(data.jobs);
   return data.jobs;

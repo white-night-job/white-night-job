@@ -1,19 +1,20 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
+import { useSearchParams } from "next/navigation";
 import type { JobFilters } from "@/types/job";
 import {
   formatDistrictSelectionLabel,
   formatJobTypeSelectionLabel,
+  parseJobFiltersFromParams,
 } from "@/lib/job-filters";
 import { luxurySectionDivider, luxurySectionHeading } from "@/lib/luxury-styles";
-import { JobCount } from "./JobCount";
 import { JobFilterSearch } from "./JobFilterSearch";
 import { JobList } from "./JobList";
 import { RelatedListingSections } from "./RelatedListingSections";
+import { useJobSearchResults } from "./useJobSearchResults";
 
 type JobSearchSectionProps = {
-  initialFilters: JobFilters;
   title: string;
   showJobList?: boolean;
   resultsPath?: string;
@@ -38,29 +39,39 @@ function getFilterLabel(filters: JobFilters) {
 }
 
 export function JobSearchSection({
-  initialFilters,
   title,
   showJobList = true,
   resultsPath,
 }: JobSearchSectionProps) {
-  const [appliedFilters, setAppliedFilters] = useState<JobFilters>(initialFilters);
-  const initialFiltersKey = JSON.stringify(initialFilters);
-  const filterLabel = useMemo(
-    () => getFilterLabel(appliedFilters),
-    [appliedFilters],
+  // 検索条件はURLだけを正とする。検索・戻る・進むのどれでも同じ経路で反映される。
+  const searchParams = useSearchParams();
+  const urlFilters = useMemo(
+    () =>
+      parseJobFiltersFromParams({
+        district: searchParams.getAll("district"),
+        jobType: searchParams.getAll("jobType"),
+        q: searchParams.get("q") ?? undefined,
+        minSalary: searchParams.get("minSalary") ?? undefined,
+        benefit: searchParams.getAll("benefit"),
+      }),
+    [searchParams],
   );
-
-  useEffect(() => {
-    setAppliedFilters(initialFilters);
-    // URL の検索条件が変わったときだけ同期する。検索直後の onApply 結果は維持する。
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialFiltersKey]);
+  // 見出し・件数・一覧・関連求人は、結果が届いた条件（shownFilters）でそろえて切り替える。
+  const {
+    filters: shownFilters,
+    jobs,
+    ready,
+    error,
+  } = useJobSearchResults(urlFilters);
+  const filterLabel = useMemo(
+    () => getFilterLabel(shownFilters),
+    [shownFilters],
+  );
 
   return (
     <div className="min-w-0 max-w-full space-y-6">
       <JobFilterSearch
-        appliedFilters={appliedFilters}
-        onApply={setAppliedFilters}
+        appliedFilters={urlFilters}
         resultsPath={resultsPath}
       />
 
@@ -76,22 +87,23 @@ export function JobSearchSection({
             )}
           </h2>
           <span className="shrink-0 text-sm text-muted">
-            <JobCount filters={appliedFilters} />
+            {jobs.length}件
           </span>
         </div>
-        <JobList filters={appliedFilters} />
+        <JobList jobs={jobs} ready={ready} error={error} />
       </section>
       )}
 
+      {/* 検索結果の取得を優先し、関連求人は結果が出てから読み込む */}
       <RelatedListingSections
         district={
-          appliedFilters.districts.length === 1
-            ? appliedFilters.districts[0]
+          ready && shownFilters.districts.length === 1
+            ? shownFilters.districts[0]
             : null
         }
         jobType={
-          appliedFilters.jobTypes.length === 1
-            ? appliedFilters.jobTypes[0]
+          ready && shownFilters.jobTypes.length === 1
+            ? shownFilters.jobTypes[0]
             : null
         }
       />

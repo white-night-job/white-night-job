@@ -23,8 +23,11 @@ const MAX_JOB_CARD_CONDITION_TAGS = 8;
 export function JobCard({
   job,
   showComparisonTags: _showComparisonTags = false,
+  imageLoading,
 }: {
   job: Job;
+  /** 検索結果では画面外の画像を後回しにし、結果の表示を優先する。 */
+  imageLoading?: "lazy";
   /**
    * Kept for call-site compatibility (SEO landings).
    * Condition rows/tags are now shown for every paid job when DB values exist.
@@ -67,6 +70,8 @@ export function JobCard({
         {job.imageUrl ? (
           <div className={`overflow-hidden ${luxuryImageFrame}`}>
             <img
+              loading={imageLoading}
+              decoding={imageLoading ? "async" : undefined}
               src={job.imageUrl}
               alt={`${job.shopName}の${storeInfoOnly ? "店舗情報" : "求人"}｜${IMAGE_ALT_BRAND}`}
               className="block h-52 w-full max-w-full object-cover sm:h-56"

@@ -3,7 +3,6 @@ import { Suspense } from "react";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JobSearchSection } from "@/components/JobSearchSection";
 import { JobsResultsHashScroll } from "@/components/JobsResultsHashScroll";
-import { parseJobFiltersFromParams } from "@/lib/job-filters";
 import { buildPageMetadata } from "@/lib/seo";
 import { SITE_FORMAL_NAME } from "@/lib/site";
 
@@ -13,20 +12,10 @@ export const metadata: Metadata = buildPageMetadata(
   "/jobs",
 );
 
-interface JobsPageProps {
-  searchParams: Promise<{
-    district?: string | string[];
-    jobType?: string | string[];
-    q?: string;
-    minSalary?: string;
-    benefit?: string | string[];
-  }>;
-}
+// 検索条件は JobSearchSection がURLから読む。最初のHTMLにも条件を反映するため動的に描画する。
+export const dynamic = "force-dynamic";
 
-export default async function JobsPage({ searchParams }: JobsPageProps) {
-  const params = await searchParams;
-  const filters = parseJobFiltersFromParams(params);
-
+export default function JobsPage() {
   return (
     <div className="mx-auto box-border w-full min-w-0 max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
       <Suspense fallback={null}>
@@ -44,7 +33,7 @@ export default async function JobsPage({ searchParams }: JobsPageProps) {
       </div>
 
       <div className="space-y-6">
-        <JobSearchSection initialFilters={filters} title="掲載求人" />
+        <JobSearchSection title="掲載求人" />
       </div>
     </div>
   );

@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { CompactJobCard } from "@/components/CompactJobCard";
 import { emptyJobFilters } from "@/lib/job-filters";
-import { fetchJobs, JOBS_UPDATED_EVENT } from "@/lib/job-storage";
+import { loadJobs } from "@/lib/job-search-client";
+import { JOBS_UPDATED_EVENT } from "@/lib/job-storage";
 import {
   canShowRelatedListingSections,
   relatedOtherAreasSameTypeHeading,
@@ -40,7 +41,7 @@ function RelatedListingCarousel({
           <div className="listing-carousel-grid">
             {jobs.map((job) => (
               <div key={job.id} className="listing-carousel-item snap-start">
-                <CompactJobCard job={job} theme="premium" />
+                <CompactJobCard job={job} theme="premium" imageLoading="lazy" />
               </div>
             ))}
           </div>
@@ -88,11 +89,11 @@ export function RelatedListingSections({
 
     const load = () => {
       Promise.all([
-        fetchJobs({
+        loadJobs({
           ...emptyJobFilters(),
           districts: [resolvedDistrict],
         }),
-        fetchJobs({
+        loadJobs({
           ...emptyJobFilters(),
           jobTypes: [resolvedJobType],
         }),

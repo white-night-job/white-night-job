@@ -1,50 +1,21 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { fetchJobs, JOBS_UPDATED_EVENT } from "@/lib/job-storage";
-import type { Job, JobFilters } from "@/types/job";
+import { memo } from "react";
+import type { Job } from "@/types/job";
 import { JobCard } from "./JobCard";
 
-const jobsListCache = new Map<string, Job[]>();
+type JobListProps = {
+  jobs: Job[];
+  ready: boolean;
+  error: string;
+};
 
-function filtersCacheKey(filters: JobFilters): string {
-  return JSON.stringify({
-    districts: filters.districts ?? [],
-    jobTypes: filters.jobTypes ?? [],
-    query: filters.query ?? null,
-    minSalary: filters.minSalary ?? null,
-    benefits: filters.benefits ?? [],
-  });
-}
-
-export function JobList({ filters }: { filters: JobFilters }) {
-  const cacheKey = useMemo(() => filtersCacheKey(filters), [filters]);
-  const cached = jobsListCache.get(cacheKey);
-  const [jobs, setJobs] = useState<Job[]>(() => cached ?? []);
-  const [ready, setReady] = useState(() => cached != null);
-  const [error, setError] = useState("");
-
-  const load = useCallback(() => {
-    fetchJobs(filters)
-      .then((items) => {
-        jobsListCache.set(cacheKey, items);
-        setJobs(items);
-        setError("");
-      })
-      .catch((err: unknown) => {
-        setError(err instanceof Error ? err.message : "求人を取得できませんでした。");
-      })
-      .finally(() => setReady(true));
-  }, [cacheKey, filters]);
-
-  useEffect(() => {
-    // Keep cached cards on remount (browser back) so scroll height stays stable.
-    load();
-    const onUpdate = () => load();
-    window.addEventListener(JOBS_UPDATED_EVENT, onUpdate);
-    return () => window.removeEventListener(JOBS_UPDATED_EVENT, onUpdate);
-  }, [load]);
-
+/** 検索フォームの操作では再描画せず、結果が変わったときだけ描画する。 */
+export const JobList = memo(function JobList({
+  jobs,
+  ready,
+  error,
+}: JobListProps) {
   if (!ready) {
     return (
       <div className="jobs-list-grid grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -76,8 +47,8 @@ export function JobList({ filters }: { filters: JobFilters }) {
   return (
     <div className="jobs-list-grid grid grid-cols-1 gap-4 sm:grid-cols-2">
       {jobs.map((job) => (
-        <JobCard key={job.id} job={job} />
+        <JobCard key={job.id} job={job} imageLoading="lazy" />
       ))}
     </div>
   );
-}
+});

@@ -15,6 +15,7 @@ import {
   sectionHeading,
   type LuxuryTheme,
 } from "@/lib/luxury-styles";
+import { searchJobs } from "@/lib/job-search-client";
 import { saveSearchHistory } from "@/lib/search-history";
 import {
   appendJobFilterParams,
@@ -239,7 +240,7 @@ function CompactPickerRow({
 
 type JobFilterSearchProps = {
   appliedFilters: JobFilters;
-  onApply: (filters: JobFilters) => void;
+  onApply?: (filters: JobFilters) => void;
   resultsPath?: string;
   theme?: LuxuryTheme;
   embedded?: boolean;
@@ -324,10 +325,19 @@ export function JobFilterSearch({
     const href = query
       ? `${targetPath}?${query}#jobs-section`
       : `${targetPath}#jobs-section`;
-    router.push(href, { scroll: false });
-    if (targetPath === pathname) {
-      scrollToJobsSection();
+    if (targetPath !== pathname) {
+      router.push(href, { scroll: false });
+      return;
     }
+    // 同じページ内の検索はURLだけを更新し、ページ全体をサーバーから取り直さない。
+    const current = new URL(window.location.href);
+    const next = new URL(href, current);
+    if (next.href === current.href) {
+      window.history.replaceState(null, "", href);
+    } else {
+      window.history.pushState(null, "", href);
+    }
+    scrollToJobsSection();
   }
 
   function toggleBenefit(benefit: string) {
@@ -359,7 +369,9 @@ export function JobFilterSearch({
       benefits: draftBenefits,
     };
 
-    onApply(nextFilters);
+    // 画面の更新やページ遷移を待たずに取得を始める。失敗時の表示は結果側で行う。
+    searchJobs(nextFilters).catch(() => {});
+    onApply?.(nextFilters);
     saveSearchHistory(nextFilters);
     pushParams(nextFilters);
     setOpenPicker(null);

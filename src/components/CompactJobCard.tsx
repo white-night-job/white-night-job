@@ -25,6 +25,8 @@ type CompactJobCardProps = {
   job: Job;
   theme?: LuxuryTheme;
   badge?: "new" | "pickup" | "new-open";
+  /** 検索結果の下に出る関連求人では、画面外の画像を後回しにする。 */
+  imageLoading?: "lazy";
 };
 
 /**
@@ -138,6 +140,7 @@ export function CompactJobCard({
   job,
   theme = "light",
   badge,
+  imageLoading,
 }: CompactJobCardProps) {
   const isPremium = isPremiumTheme(theme);
   const cardId = shopCardDomId(job.id, badge);
@@ -185,6 +188,7 @@ export function CompactJobCard({
           {job.imageUrl ? (
             <div className="listing-card-image">
               <img
+                loading={imageLoading}
                 src={job.imageUrl}
                 alt={`${job.shopName}の${storeInfoOnly ? "店舗情報" : "求人"}｜${IMAGE_ALT_BRAND}`}
                 className="h-full w-full object-cover"
