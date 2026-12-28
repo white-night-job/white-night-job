@@ -589,10 +589,10 @@ export function JobTypeDiagnosisResults({
         </p>
       ) : null}
 
+      <HeroResultCard item={result.topTwo[0]} />
       <DiagnosisNightKunComment
         comment={JOB_TYPE_NIGHT_KUN_COMMENTS[result.topTwo[0].jobType]}
       />
-      <HeroResultCard item={result.topTwo[0]} />
       <DiagnosisNarrative item={result.topTwo[0]} answers={answers} />
 
       {secondPlace ? (

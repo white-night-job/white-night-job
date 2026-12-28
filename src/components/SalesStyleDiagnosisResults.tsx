@@ -209,9 +209,6 @@ export function SalesStyleDiagnosisResults({
       className="ss-result job-diagnosis-results job-diagnosis-results-visible"
       style={themeVars(main.theme)}
     >
-      <DiagnosisNightKunComment
-        comment={SALES_STYLE_NIGHT_KUN_COMMENTS[result.mainType]}
-      />
       <header className="ss-hero">
         <p className="ss-hero-eyebrow">Your Sales Style</p>
         <p className="ss-hero-lead">あなたの営業スタイルは…</p>
@@ -226,6 +223,9 @@ export function SalesStyleDiagnosisResults({
         </ul>
         <p className="ss-hero-summary">{main.summary}</p>
       </header>
+      <DiagnosisNightKunComment
+        comment={SALES_STYLE_NIGHT_KUN_COMMENTS[result.mainType]}
+      />
 
       {sub ? (
         <aside className="ss-sub-card" style={themeVars(sub.theme)}>
